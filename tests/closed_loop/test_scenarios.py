@@ -131,7 +131,7 @@ def test_tp006_elevator_stuck_fallback(run_scenario, metrics):
 def test_tp007_large_command_saturates_without_fault(run_scenario, metrics):
     """F6 large reference step: elevator saturates, no fault declared, recovers.
 
-    Verifies: SYS-009, SYS-010, HLR-018, HLR-019, HLR-020
+    Verifies: SYS-009, SYS-010, SYS-016, HLR-018, HLR-019, HLR-020
     Procedure: TP-007
     """
     log = run_scenario("tp007_f6_saturation")
@@ -215,7 +215,7 @@ def test_tp010_invalid_reference_held(run_scenario):
 def test_tp011_fast_actuator_no_false_miscompare(run_scenario, metrics):
     """Healthy actuator at the fast end of the allocation (tau = 0.008176 s): steps and saturation, no fault.
 
-    Verifies: SYS-006, SYS-010, HLR-007, HLR-020
+    Verifies: SYS-010, SYS-016, HLR-007, HLR-020
     Procedure: TP-011
     """
     log = run_scenario("tp011_fast_actuator")
@@ -274,6 +274,7 @@ def test_tp012_actuator_fault_classes(run_scenario, metrics, scenario):
                    max_abs_alpha_rad=max(abs(a) for a in log.alpha))
     if scenario != "tp012_jam_in_band":
         assert k is not None, "jam outside the band / runaway must be detected"
+        assert k * T - 5.0 <= 0.05 + 1e-9, "SYS-006 latency bound: within 0.05 s of onset (CR-008)"
 
 
 def test_tp012_feedback_bias_nuisance_fallback(run_scenario, metrics):
@@ -287,7 +288,7 @@ def test_tp012_feedback_bias_nuisance_fallback(run_scenario, metrics):
     log = run_scenario("tp012_feedback_bias")
     onset = log.idx(5.0)
     k = monitor_confirm_index(log, lambda i: log.de_pos[i] + (0.20 if i >= onset else 0.0))
-    assert k == onset + MISCOMPARE_FRAMES - 1
+    assert k == onset + MISCOMPARE_FRAMES - 1   # 0.03 s after onset: SYS-006 bound (CR-008)
     assert all(m == NORMAL for m in log.mode[:k])
     assert all(m == FALLBACK for m in log.mode[k:])
     assert all(s == SRC_ELEV for s in log.fault_source[k:])
@@ -344,7 +345,7 @@ def test_tp015_no_false_alarm_before_any_fault(run_scenario, scenario):
     if there is none) the mode stays Normal and no fault source is set. A check, not a
     statistical false-alarm rate.
 
-    Verifies: SYS-006, SYS-010
+    Verifies: SYS-010, SYS-016
     Procedure: TP-015
     """
     spec = json.loads((Path(__file__).resolve().parent / "scenarios" / f"{scenario}.json").read_text())
