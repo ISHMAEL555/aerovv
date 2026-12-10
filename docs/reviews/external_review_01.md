@@ -23,7 +23,7 @@ Disposition: **A** = Accept, **PA** = Partially accept, **R** = Reject.
 | ER1-07 | CR-07 | Parameter sweeps | PA | Sweep actuator τ and sensor latency with the existing analysis harness. Airspeed, density and CG sweeps depend on ER1-06 and are deferred | [sweep_study.md](sweep_study.md) (§3; done; slew rate added) |
 | ER1-08 | CR-08 | Actuator rate limit and saturation recovery | A | No rate limit is modelled (ASM-12). The rate value must be sourced or allocated (rule 3) before F6 is re-run. Doing so found design defect PR-001 (false elevator fault with a servo-speed actuator) | CR-006 (c), fixing PR-001 |
 | ER1-09 | CR-09 | Attitude-sensor noise, bias, drift, latency | PA | Drift exists (F7). Add constant bias and latency as scenario parameters. Noise stays zero until a sourced value exists (rule 3) | TP-017 (§3; done with ER1-20) |
-| ER1-10 | CR-10 | Overshoot, peak pitch rate, control effort, saturation time | A | Saturation time is already measured (TP-007); add the other metrics to the closed-loop reports | Test and report tooling, planned after (d) |
+| ER1-10 | CR-10 | Overshoot, peak pitch rate, control effort, saturation time | A | Saturation time is already measured (TP-007); add the other metrics to the closed-loop reports | TP-001/TP-007 recorded metrics (§3; done) |
 | ER1-11 | CR-11 | Attitude/rate consistency residual | PA | Most valuable finding: could detect F7 drift (R-01) and gyro bias (R-02), but cannot isolate which sensor failed. Accepted as an analysis study; a monitor would be a later CR | [consistency_study.md](consistency_study.md) (§3; done) |
 | ER1-12 | CR-12 | Isolate actuator from position-feedback failure | R | Already addressed: FMEA FM-09 records that the monitor cannot tell which side failed and takes the conservative response. Isolation needs a second position sensor or a plant model: a design change, not a correction | — |
 | ER1-13 | CR-13 | SYS-006: fault classes, detection latency, false-alarm criteria | A | Threshold, persistence and a no-false-alarm acceptance exist; fault classes are not named and latency is stated only for F5. Latency to be stated from the time the miscompare first exceeds the threshold | CR-008 |
@@ -267,4 +267,26 @@ the grid. Analysis only.
 
 Where SYS-001 fails together with a false alarm, the false Fallback is the cause, not a
 degraded loop. Latency is the narrowest margin found.
+
+
+### ER1-10 — Performance metrics beyond tracking error
+
+**Change.** TP-001 (nominal ±5° steps) and TP-007 (30° saturating step) additionally
+record, per step: overshoot and settling time (to within 0.5°), peak |q|, and control
+effort as peak and RMS |δe_cmd − δe_trim|. Recorded only; pass criteria unchanged. They
+appear in the report's generated closed-loop table.
+
+**Predictions** (from earlier runs, before the change):
+
+| Metric | TP-001 | TP-007 |
+|---|---|---|
+| Overshoot | about 0.7° (+5° step), 1.6° (−5° step, a 10° change) | larger, because of saturation; anti-windup keeps it moderate |
+| Settling to 0.5° | about 1.6 s and 2.1 s | longer than TP-001 |
+| Peak \|q\| | about 60 °/s | higher than TP-001 |
+| Peak \|δe_cmd − trim\| | well below the 0.92 rad available to the stop | 0.65 rad (the command saturates at −45°, 0.651 rad from trim) |
+
+**Results:** every prediction held. TP-001: overshoot 0.71° / 1.57°, settling 1.61 / 2.14 s,
+peak |q| 31 / 59 °/s, peak effort 0.29 / 0.50 rad. TP-007: overshoot 2.47° / 2.63°,
+settling 2.80 / 2.74 s, peak |q| 89 / 110 °/s, peak effort 0.651 rad on the 30° step.
+Not predicted: the return step also saturates, at the opposite stop (0.92 rad from trim).
 
