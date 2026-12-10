@@ -240,3 +240,94 @@ actuator-bandwidth, sensor-noise, sensor-latency, sp-match-tolerance (P3).
 ### Time spent
 
 About 0.4 h of build session (02:52–03:13 UTC), against a 3 h budget.
+
+---
+
+## Phase 3 — Plant, sensor, actuator and fault-injector models
+
+**Date:** 2026-12-10
+**Exit criterion:** Open-loop step response matches the hand-calculated short-period
+mode.
+**Status:** Met. Model validation MV_001..MV_007 pass; tolerance 0.5 %
+(`TBD-sp-match-tolerance`).
+
+| Check | Sim | Hand (CONOPS) | Error |
+|---|---|---|---|
+| α_trim | 0.0534407 rad | 0.053441 | < 5e-6 rad |
+| δe_trim | −0.1342703 rad | −0.13427 | < 5e-6 rad |
+| ω_d (free response) | 9.70306 rad/s | 9.703 | 0.0006 % |
+| ζ (log decrement) | 0.43616 | 0.4363 | 0.032 % |
+| Δα/Δδe | −0.29746 | −0.2974 | 0.019 % |
+| Δq/Δδe | −1.20512 | −1.2059 | 0.065 % |
+| max \|q\| at full elevator | 137.8 °/s | gyro full scale 250 °/s | 55 % of range |
+
+### What was built
+
+`src/sim/`, test equipment:
+- `airframe.hpp`: source constants, each one cited.
+- `plant`: nonlinear short period with blended lift and the gravity term.
+- `actuator`: first-order lag, stops, stuck option.
+- `dynamics`: RK4 at 1 ms.
+- `sensors`: gyro noise σ = 0.13 °/s and sequence counters.
+- `fault_injector`: F1–F5 and F7.
+
+`tests/sim/test_models.cpp`: model validation (MV_nnn). These validate test equipment
+and are not requirement tests.
+
+### Failure found and fixed (test equipment, not a problem report)
+
+MV_003 **failed on its first run**: the q gain was off by 0.67 % against the 0.5 %
+tolerance.
+- **Root cause:** the test held the elevator step for 6 s. The flight path angle drifts
+  while q ≠ 0, and the nonlinear gravity term, whose slope is zero in the linear model,
+  adds an error that grows with step × t².
+- **Diagnosis:** the error halved when the step was halved (0.67 % → 0.34 %), and grew
+  about 4× from 3 s to 6 s.
+- **Fix:** measure at 2 s, where the transient is about 1e-4 and the drift error 0.065 %.
+  The rationale is in the test comment.
+- **Not a problem report:** this was a flaw in the test design. The model was behaving
+  correctly, and no flight software existed yet.
+
+### Key decisions
+
+| Decision | Why |
+|---|---|
+| Keep the nonlinear terms in the plant | The linear model is the reference check (CONOPS §6.6). The nonlinear plant is needed for large commands (F6) and is the more honest "world" |
+| Actuator τ = 0.016352 s | Allocated requirement on an item outside the boundary (≤ 10° lag at ω_n). The sim uses the worst case allowed |
+| Gyro σ = 0.13 °/s | Source sim value, larger than the MPU-6000's 0.05 °/s-rms, so conservative |
+| Attitude sensor noise-free | No sourced value; recorded as a limitation |
+| Sensor latency 0 | Assumption: synchronous sampling |
+
+### Walkthrough
+
+- **Why validate test equipment.** A simulator is a measuring instrument: if it is
+  wrong, every closed-loop "pass" is meaningless. So before any flight software exists,
+  the plant is checked against an independent derivation, the hand calculation.
+- **How the frequency was measured.** The free response was perturbed by 0.001 rad in
+  α. The frequency comes from zero crossings, and the damping from the ratio of
+  successive peaks (log decrement).
+- **Why the first failure matters.** It shows that a test can be wrong in the opposite
+  direction to the model. The investigation (vary the step, vary the time) separated a
+  real model error from a measurement artefact before anything was changed.
+
+### Interview questions
+
+1. **"How do you know your simulator is right?"**
+   I validated it against an independent hand derivation of the short-period mode. ω_d,
+   ζ and the steady-state gains all match within 0.07 %, and the tolerance of 0.5 % was
+   derived from the expected numerical error sources before running. It's tight enough
+   to catch a missing aerodynamic term.
+2. **"A test failed. How did you decide whether to change the test or the model?"**
+   I first formed a hypothesis, the gravity nonlinearity growing with the flight-path
+   drift, and predicted how the error would scale: proportional to step size, quadratic
+   in time. I measured that, and it matched. Only then did I change the measurement
+   time, with the reasoning documented in the test and the log.
+3. **"Where did your actuator time constant come from?"**
+   It's an allocated requirement: the actuator is outside my boundary, so my design
+   tells the supplier "≤ 10° phase lag at the short-period frequency". That gives
+   τ ≤ 16.35 ms. The sim uses exactly that worst case, so passing results hold for any
+   compliant actuator.
+
+### Time spent
+
+About 0.3 h (03:13–03:30 UTC).
