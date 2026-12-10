@@ -330,4 +330,97 @@ tolerance.
 
 ### Time spent
 
-About 0.3 h (03:13–03:30 UTC).
+About 0.1 h of build session (03:13–03:18 UTC).
+
+---
+
+## Phase 4 — Flight software including display output
+
+**Date:** 2026-12-10
+**Exit criterion:** Builds cleanly; cppcheck clean; every function tagged.
+**Status:** Met.
+- Builds with `-Wall -Wextra -Wpedantic -Werror -fno-exceptions -fno-rtti`, no warnings.
+- cppcheck 2.19 `--enable=all` exits 0. Two documented suppressions: `unusedFunction`,
+  because the callers are outside `src/fsw`, and `missingIncludeSystem`, which is
+  informational.
+- 19/19 functions carry `// Implements:` tags; the longest is 31 lines.
+
+### What was built
+
+- `docs/control_design.md` + `tools/control_design.py`: gains from rules R1–R5, checked on
+  the discrete loop.
+- `src/fsw/`:
+  - `config.hpp`: every constant, with its justification;
+  - `types.hpp`: interfaces IF-01..08;
+  - validation, monitor, mode_manager, controller, display_out;
+  - `pcf`: the frame executive.
+- `src/sim/sim_main.cpp`: closed-loop executable (JSON scenario in, CSV log out).
+  nlohmann/json is pinned by hash.
+- `tests/analysis/`: AN_001..003, linking the unmodified flight functions with the sim.
+- CR-002: the last TBDs filled into SYS-003, 004 and 006. The TBD register now has **no
+  open items**.
+- CI: cppcheck step added.
+
+### Results
+
+| Item | Result |
+|---|---|
+| Normal margins (discrete + actuator) | GM 26.87 dB, PM 59.54° |
+| Degraded margins | GM 26.80 dB, PM 94.37° |
+| 5° step smoke run | Within ±0.5° after 1.48 s (requirement 5 s); overshoot 0.61°; peak command −26.6° |
+| AN_001 sensor-fault time budget | α₀ not reached in 60 s for all 8 cases, so N_confirm = 2 confirmed |
+| AN_002 miscompare | Healthy error 0.1797 rad → threshold 0.36 rad; 3 frames |
+| AN_003 stuck elevator | Detected in 0.10 s |
+| cppcheck initial findings | 2 real (redundant assignment in `compute_command`, fixed), 2 false positives (suppressed, reason documented) |
+
+### Key decisions and why
+
+| Decision | Why |
+|---|---|
+| First control design rejected | Continuous-loop PM 60° gave Kp = 7.15 and only 30° PM on the real discrete loop. Sizing by elevator travel (R2) and checking discrete fixed both |
+| Degraded gain by "no less damped than Normal" (R4) | The MIL-F-8785C damping table could not be verified, so an internal criterion that can be derived was used instead |
+| Monitor compares against the previous command | As specified in HLR-007. Its weakness (a large threshold) is recorded for the Phase 7 change request |
+| Analysis harness links the flight functions | Measures the "unconfirmed" behaviour without modifying flight code |
+| `Pcf::state()` accessor | Read-only; needed to verify the reset state (LLR-023); traced |
+
+### Walkthrough
+
+- **The controller.** It is three terms around a trim feed-forward:
+  - proportional on attitude error (stiffness);
+  - integral (removes steady error);
+  - pitch-rate feedback (damping).
+
+  Each gain comes from a stated rule, and every rule is checked on the loop the
+  computer actually runs: sampled at 100 Hz, with the actuator lag. The first attempt
+  looked fine on paper (continuous math) but had half the expected phase margin in
+  reality. That is exactly why the check is done on the discrete loop.
+- **The monitors.** Their constants come from analyses run against the simulator.
+  Holding the last good sample is safe for far longer than 20 ms. The miscompare
+  threshold must sit above the healthy actuator's lag, which turns out to be large for a
+  big command step.
+- **Coding standard.** Every function traces to an LLR, no dynamic memory, no
+  exceptions, warnings as errors, and static analysis clean. The two cppcheck false
+  positives are suppressed with a written reason, not silently.
+
+### Interview questions
+
+1. **"Your continuous design had 60° phase margin. Why wasn't that good enough?"**
+   Because the real loop is sampled at 100 Hz and drives an actuator with a 16 ms lag.
+   Both add phase lag at crossover. Checked on the discrete loop with the actuator, the
+   margin was 30°, so I changed the design approach. Margins must be verified on the
+   loop you actually fly.
+2. **"How did you pick the miscompare threshold, and what's wrong with it?"**
+   It's twice the largest healthy tracking error seen in nominal operation (0.18 rad,
+   from analysis), with a persistence count chosen so a healthy actuator never trips on
+   a full-range step. The weakness: because I compare against the previous command, the
+   actuator's normal lag forces a large threshold, so a jam near the current command
+   isn't caught until the controller asks for a big move. The fix — comparing against a
+   model of the expected position — is my change-request example.
+3. **"How do you know 2 frames of confirmation is fast enough?"**
+   I measured it. With confirmation disabled and the controller holding the last good
+   value, the aircraft didn't reach the stall-boundary angle within 60 s for any sensor
+   fault, so a 20 ms confirmation is far inside the 50 % time budget I set in Phase 2.
+
+### Time spent
+
+About 0.6 h of build session (03:18–03:55 UTC).
