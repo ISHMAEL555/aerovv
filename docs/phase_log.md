@@ -591,3 +591,90 @@ came at 5.02 s.
 ### Time spent
 
 About 0.07 h of build session (03:29–03:33 UTC).
+
+---
+
+## Phase 7 — MC/DC example, coverage gap analysis, change-control exercise
+
+**Date:** 2026-12-10
+**Exit criterion:** Uncovered lines tested or justified; one CR taken through impact
+analysis and re-verification.
+**Status:** Met.
+- **No uncovered code:** statements 119/119, decisions 30/30, MC/DC condition outcomes
+  74/74, all from requirement-based tests only.
+- **CR-003 is complete:** reason, impact analysis made *before* the change (which
+  predicted exactly the two unit tests that then failed), implementation, and full
+  re-verification.
+
+### What was built
+
+- `docs/reviews/mcdc_example.md`: MC/DC of `accept_q`'s 4-condition decision with
+  5 vectors from existing tests. It shows why unique-cause MC/DC is impossible there
+  (NaN fails both the finiteness and the range check) and how masking MC/DC under
+  short-circuit evaluation resolves it. It also covers GCC 15 `-fcondition-coverage`
+  for all of `src/fsw`.
+- `docs/reviews/coverage_gap_analysis.md`: results, exclusions, the coverage-source
+  check, data and control coupling, and the re-measurement after CR-003.
+- **CR-003**, an expected-position elevator monitor:
+  - **Code:** `expected_position_update` (LLR-024); `de_expected` state.
+  - **Allocation:** new lower bound on actuator τ.
+  - **Analyses:** AN_002 covers both ends of the allocation.
+  - **Tests:** TC_047, TC_048 and TP-011 added; TC_019, TC_040, TP-006 updated.
+  - **Documents:** FMEA rev. 2 and the TBD register.
+
+### Results
+
+| Item | Before CR-003 | After CR-003 |
+|---|---|---|
+| Miscompare reference | Previous command | Expected position (actuator model) |
+| Threshold | 0.36 rad (20.6°) | 0.10 rad (5.7°) |
+| Persistence | 3 frames | 4 frames |
+| Stuck-elevator detection (TP-006) | 0.09 s | 0.04 s |
+| False faults, healthy actuator at either end of the allocation | — | None (TP-007 slow end, TP-011 fast end) |
+| Unit tests failing after the code change, before updating tests | — | 2, exactly as predicted (TC_019, TC_040) |
+
+### Walkthrough
+
+- **MC/DC.** It asks for more than "every decision went both ways": every *condition*
+  inside the decision must be shown to flip the outcome on its own.
+  - For `valid && finite && in_range && fresh`, that takes 5 tests.
+  - The interesting part is that `finite` and `in_range` are tied together: NaN fails
+    both. You can't flip one alone.
+  - C++ stops evaluating at the first false term. So when `finite` is false, `in_range`
+    is never looked at (it's "masked"), and that is accepted as showing independence.
+- **Change control.** CR-003 shows the full loop:
+  - A weakness is found by analysis (Phase 4).
+  - Its impact is assessed *before* editing: which requirements, code, tests,
+    procedures, analyses and allocations change.
+  - The change is made; the predicted tests fail, and *only* those.
+  - Tests are updated to the new requirement text, not to the new code.
+  - Everything is re-run, including coverage and the safety documents.
+- **A new outside requirement.** The change also created a requirement on an item
+  outside the boundary: the actuator must not be faster than 8.2 ms. Otherwise the
+  model error grows. Changes can push requirements outward as well as inward.
+
+### Interview questions
+
+1. **"Explain MC/DC and when unique-cause MC/DC is impossible."**
+   MC/DC requires each condition to independently affect the decision outcome, shown
+   by a pair of tests differing only in that condition. When conditions are coupled —
+   my NaN input fails both the finiteness and the range check — you can't vary one
+   alone. With short-circuit evaluation the second condition is never evaluated when
+   the first is false, so masking MC/DC accepts that pair. 4 conditions, 5 vectors.
+2. **"Walk me through a change request."**
+   CR-003: analysis showed my elevator monitor needed a 20° threshold because it
+   compared position with the raw command. I wrote the impact analysis first — SYS-006,
+   two HLRs, five LLRs plus a new one, code, the analysis, which tests would fail and
+   why, a new allocation on the actuator — then implemented. Exactly the two predicted
+   tests failed; I updated them to the new requirement text, added tests for the new
+   function and for the fast-actuator edge, and re-ran everything including coverage.
+   Threshold dropped to 5.7°, detection from 0.09 to 0.04 s.
+3. **"What's data and control coupling analysis?"**
+   Showing that the interfaces between components — the data they exchange and the
+   order they're called — are exercised by requirement-based tests. Here there's one
+   call path, `Pcf::step`, in a fixed order, and integration tests check the same-frame
+   reaction and the command feedback between frames.
+
+### Time spent
+
+About 0.1 h of build session (03:33–03:38 UTC).
