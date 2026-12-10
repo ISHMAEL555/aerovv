@@ -40,8 +40,9 @@ fault monitoring, using the assurance chain as the product: hazard → requireme
     transient; the command rate limit and a false-alarm check run on every scenario);
   - 100 % statement, decision and (masking) MC/DC coverage from requirement-based tests
     only.
-- **Trace:** 68/68 requirements verified by passing tests, 0 gaps. The trace tool fails
-  CI on any gap, and its own tests show it detects planted gaps.
+- **Trace:** 68/68 requirements verified by passing tests, 0 gaps; all 11 FMEA failure
+  modes dispositioned (8 tested, 2 residual risk only, 1 outside the boundary). The
+  trace tool fails CI on any gap, and its own tests show it detects planted gaps.
 - **Findings worth noting:**
   - a rejected first control design (30° phase margin on the real discrete loop);
   - a monitor weakness found by analysis and fixed through change control (CR-003:
@@ -159,7 +160,7 @@ Source: [SVP](plans/SVP.md).
 | Analysis | Constants and time budgets (AN_001..003) | TBD register, control design |
 | Structural coverage | Statement + decision (Level B); MC/DC demonstration | TC_ tests only |
 | Static analysis | cppcheck `--enable=all` | — |
-| Trace | `tools/trace_matrix.py`, checks C1–C8, CI gate | — |
+| Trace | `tools/trace_matrix.py`, checks C1–C9 (C9: every FMEA failure mode tested, a recorded residual risk, or outside the boundary), CI gate | — |
 
 ## 7. Results
 

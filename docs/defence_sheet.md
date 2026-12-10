@@ -33,7 +33,7 @@ controller is deliberately simple — the product is the assurance chain.
 | Elevator monitor | 0.10 rad / 4 frames vs expected position; runaway or off-band jam ≤ 0.05 s, feedback error 0.03 s (SYS-006); jam at the current position 0.07 s; healthy margin 0.014 rad vs 0.10 (SYS-016) |
 | Requirements / tests | 16 SYS, 27 HLR, 25 LLR; 53 TC, 75 closed-loop cases, 7 MV, 3 AN, 7 tool tests |
 | Coverage (TC_ only) | Statements 123/123, decisions 30/30, MC/DC outcomes 74/74 |
-| Trace | 68/68 verified, 0 gaps |
+| Trace | 68/68 verified, 0 gaps; 11/11 failure modes dispositioned (fault-mode matrix, C9) |
 
 ## Tough questions — short answers
 

@@ -106,12 +106,14 @@ Statements use exactly one "shall", are atomic, verifiable and unambiguous
 - Unit tests: test names follow `TC_<nnn>_<Normal|Robustness>_<short_name>` and carry
   `// Verifies: LLR-014`.
 - Closed-loop tests: pytest functions carry a docstring line `Verifies: HLR-006, SYS-004`
-  and `Procedure: TP-003`.
+  and `Procedure: TP-003`, and, when they inject an FMEA failure mode,
+  `FailureModes: FM-01` (ER1-18).
 - Inspection or analysis items: recorded in `docs/reviews/*.md` with the requirement ID.
 - `tools/trace_matrix.py` parses YAML, code tags, test tags and test results (JUnit XML
   from CTest/pytest) and writes `build/trace/trace_matrix.md` and `.csv`. It must fail
   (non-zero exit) if any requirement has no verification evidence or any test has no
-  requirement.
+  requirement. It also writes `build/trace/fault_mode_matrix.md` and fails if an FMEA
+  failure mode has no passing test, no residual risk and is inside the boundary (C9).
 
 ## Flight-software coding standard (MISRA-inspired subset)
 

@@ -31,7 +31,7 @@ Disposition: **A** = Accept, **PA** = Partially accept, **R** = Reject.
 | ER1-15 | CR-15 | SYS-002/005 timing, freshness, startup semantics | PA | Timing and confirmation are already explicit (2 frames, within 0.01 s). Freshness wording follows ER1-03; startup is defined only at HLR level (HLR-003, HLR-008) | CR-005 (b) |
 | ER1-16 | CR-16 | Update affected derived requirements | A | Handled inside each CR's impact analysis | CR-004 (a), CR-005 (b) |
 | ER1-17 | CR-17 | LLRs: counter rollover, discontinuity, sample age | PA | Rollover is already defined and tested (LLR-004). Add discontinuity handling; state sample age as N/A with its justification | CR-005 (b) |
-| ER1-18 | CR-18 | Fault-mode-to-verification coverage | A | FMEA §3 maps scenarios to failure modes by hand; the trace tool does not check it. Generate an FM → scenario → test → result matrix | Trace tool, planned after (d) |
+| ER1-18 | CR-18 | Fault-mode-to-verification coverage | A | FMEA §3 maps scenarios to failure modes by hand; the trace tool does not check it. Generate an FM → scenario → test → result matrix | Trace tool check C9 and `build/trace/fault_mode_matrix.md` (§3; done) |
 | ER1-19 | CR-19 | Stuck at arbitrary position, runaway, feedback faults | A | The only actuator fault freezes the elevator at its current position | CR-007 (d) |
 | ER1-20 | CR-20 | Gyro bias, scale factor, live-counter freeze, attitude drift | A | Drift exists (TP-008); the rest are documented as undetectable (R-02, R-03) but their effect is not measured. Add "not detected" scenarios that quantify them | Scenario work, planned after (d), with ER1-09 |
 | ER1-21 | CR-21 | Simultaneous faults and mode priority | A | Priority is unit-tested (TC_024) but not closed-loop | CR-007 (d) |
@@ -55,3 +55,42 @@ after each:
 
 The remaining accepted items (ER1-02, 04 detection part, 06, 07, 09, 10, 11, 13, 18,
 20, 24) are planned after (d); their order is still to be agreed.
+
+## 3. Work outside change control
+
+Items that change tools or evidence but no requirement. They follow the same rule:
+predictions are written before the change and checked after it.
+
+### ER1-18 — Fault-mode coverage matrix (trace tool check C9)
+
+**Change.** `tools/trace_matrix.py` reads the FMEA failure modes (`| FM-nn |` rows), the
+residual risks that name them (§2 rows), and a new docstring tag in closed-loop tests,
+`FailureModes: FM-nn`. It writes `build/trace/fault_mode_matrix.md` and adds check
+**C9**: every failure mode has a passing tagged test, or is named by a residual risk,
+or its equipment is outside the system boundary; every tag names an existing failure
+mode. CI fails on a C9 gap, like C1–C8. New self-tests plant a C9 gap.
+
+**Predictions** (before the change):
+
+| Item | Prediction |
+|---|---|
+| Tested | FM-01, FM-02a, FM-03, FM-05, FM-07, FM-08, FM-09; FM-06 by TP-008 (as "not detected") |
+| Residual risk only, no test | FM-02b (R-03), FM-04 (R-02); these are the ER1-20 scenarios still to come |
+| Both tested and residual risk | FM-06 (R-01), FM-07 and FM-08 (R-04) |
+| Outside the boundary | FM-10 (GCS link) |
+| C9 gaps | 0; trace still 68/68 |
+| Self-tests | TQ_001..007 pass; new TQ_008 (failure mode with its only tag removed) and TQ_009 (tag naming an unknown failure mode) both report C9 and exit 1 |
+
+**Results** (clean `./tools/reproduce.sh`, exit 0):
+
+| Item | Predicted | Result |
+|---|---|---|
+| Fault-mode matrix | as listed above | **Exactly as predicted:** 8 tested (FM-01, 02a, 03, 05, 06, 07, 08, 09), of which FM-06, 07 and 08 also carry a residual risk; FM-02b (R-03) and FM-04 (R-02) residual risk only; FM-10 outside the boundary |
+| C9 gaps | 0 | 0; trace 68/68; 11/11 failure modes dispositioned |
+| Self-tests | 9/9 | 9/9. TQ_008 reports `C9 FM-02a has no passing test, no residual risk and is inside the boundary`; TQ_009 reports the unknown tag FM-99 |
+| CI | — | The matrix is in the uploaded `build/trace/` evidence and in the run summary |
+
+Limit of the check: C9 accepts a residual risk as a disposition, so FM-02b and FM-04
+pass without any test of their effect. ER1-20 (scenarios that measure those effects)
+is still open.
+
