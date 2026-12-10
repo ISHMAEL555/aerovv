@@ -49,6 +49,9 @@ step "Trace matrix (fails on any gap)"
 step "Trace tool self-tests"
 "$PY" -m pytest tests/tools -q
 
+step "Attitude/rate consistency study (ER1-11, analysis only)"
+"$PY" tools/consistency_study.py
+
 step "Control design (reproduces the gains in src/fsw/config.hpp)"
 "$PY" tools/control_design.py
 

@@ -24,7 +24,7 @@ Disposition: **A** = Accept, **PA** = Partially accept, **R** = Reject.
 | ER1-08 | CR-08 | Actuator rate limit and saturation recovery | A | No rate limit is modelled (ASM-12). The rate value must be sourced or allocated (rule 3) before F6 is re-run. Doing so found design defect PR-001 (false elevator fault with a servo-speed actuator) | CR-006 (c), fixing PR-001 |
 | ER1-09 | CR-09 | Attitude-sensor noise, bias, drift, latency | PA | Drift exists (F7). Add constant bias and latency as scenario parameters. Noise stays zero until a sourced value exists (rule 3) | TP-017 (§3; done with ER1-20) |
 | ER1-10 | CR-10 | Overshoot, peak pitch rate, control effort, saturation time | A | Saturation time is already measured (TP-007); add the other metrics to the closed-loop reports | Test and report tooling, planned after (d) |
-| ER1-11 | CR-11 | Attitude/rate consistency residual | PA | Most valuable finding: could detect F7 drift (R-01) and gyro bias (R-02), but cannot isolate which sensor failed. Accepted as an analysis study; a monitor would be a later CR | Analysis study, planned after (d) |
+| ER1-11 | CR-11 | Attitude/rate consistency residual | PA | Most valuable finding: could detect F7 drift (R-01) and gyro bias (R-02), but cannot isolate which sensor failed. Accepted as an analysis study; a monitor would be a later CR | [consistency_study.md](consistency_study.md) (§3; done) |
 | ER1-12 | CR-12 | Isolate actuator from position-feedback failure | R | Already addressed: FMEA FM-09 records that the monitor cannot tell which side failed and takes the conservative response. Isolation needs a second position sensor or a plant model: a design change, not a correction | — |
 | ER1-13 | CR-13 | SYS-006: fault classes, detection latency, false-alarm criteria | A | Threshold, persistence and a no-false-alarm acceptance exist; fault classes are not named and latency is stated only for F5. Latency to be stated from the time the miscompare first exceeds the threshold | CR-008 |
 | ER1-14 | CR-14 | SYS-007: define fallback behaviour and envelope | A | Also fixes a dangling reference in its acceptance ("tolerance set in Phase 2", never set) | CR-004 (a) |
@@ -149,4 +149,51 @@ sensors before t = 0.
 **What it changes:** the worst undetected sensor failure is now a reversed gyro
 polarity, not a bias. That makes the attitude/rate consistency check (ER1-11) the most
 valuable remaining item.
+
+
+### ER1-11 — Attitude/rate consistency study (analysis only)
+
+**Method.** Wings level (ASM-05), pitch-attitude kinematics give θ̇ = q exactly. Over a
+window of W seconds the residual
+
+  r(k) = [θ_meas(k) − θ_meas(k − W/T)] − T · Σ trapezoid(q_meas over the same window)
+
+is zero for perfect sensors, apart from gyro noise and integration error. The study
+evaluates r **offline** on the closed-loop logs: valid up to the moment of detection,
+because the flight software runs unchanged until then. For each window W ∈ {0.5, 1, 2,
+5} s, the threshold uses AN_002's rule: 2 × the largest healthy |r| over every
+fault-free frame of all 32 scenarios. Detection: first time after onset that |r|
+exceeds the threshold. No flight-software or requirement change; a monitor would be a
+later CR.
+
+**Predictions** (before the script exists):
+
+| Item | Prediction |
+|---|---|
+| Healthy residual | Dominated by integrated gyro noise, σ·√(W·T): 0.013° at W = 1 s with σ = 0.13 °/s; integration error during steps is negligible (≈ T³/12·q̈ per frame). Threshold at W = 1 s about 0.1° |
+| Caveat | The sim's attitude sensor is noise-free (no sourced value), so every threshold here is optimistic. A real attitude-sensor noise adds directly to r |
+| Gyro bias 1 °/s (TP-016a) | Detected about 0.1 s after onset at W = 1 s; minimum detectable bias about threshold / W ≈ 0.1 °/s |
+| Polarity reversed (TP-016b) | r = −2∫q: detected within about 1 s, as the oscillation starts to grow |
+| Gyro stuck in hold (TP-016c) | **Not detected while the aircraft holds attitude** (a frozen near-zero rate looks right); detected at the 10 s step |
+| Gyro stuck at 22 °/s (TP-016d) | Detected within 1–2 frames |
+| Attitude bias 5° (TP-017a) | Detected the next frame (a 5° jump with no rate); then invisible once the window has passed |
+| Attitude drift 0.083 °/s (F7, TP-008) | Not detected at W ≤ 1 s; detected for W of about 2–5 s, within about W seconds |
+| Isolation | None: the residual says gyro and attitude disagree, not which one failed. Which mode to enter (Degraded if the gyro is wrong, Fallback if the attitude is) cannot be decided from r alone |
+
+**Results** (`tools/consistency_study.py`; full record in [consistency_study.md](consistency_study.md)):
+
+| Item | Predicted | Result |
+|---|---|---|
+| Threshold, W = 1 s | about 0.1° | **As predicted:** 0.084° (healthy max 0.042°) |
+| Gyro bias 1 °/s | about 0.1 s; smallest bias about 0.1 °/s | **As predicted:** 0.10 s; 0.084 °/s |
+| Polarity reversed | within about 1 s | **Prediction wrong:** 2.7–2.9 s at every window, the time the oscillation needs to grow from noise |
+| Gyro stuck in hold | not detected until the step | **Prediction wrong:** 0.28–0.43 s, because the value froze at 0.20 °/s, above threshold / W. A freeze below about 0.06–0.08 °/s (roughly half of all cases) would stay unseen until a manoeuvre |
+| Gyro stuck at 22 °/s | 1–2 frames | **As predicted:** 0.03 s (n/a at W = 5 s, where the fault starts before the first full window) |
+| Attitude bias 5° | next frame | **As predicted:** 0.00 s |
+| F7 drift | not at W ≤ 1 s; at W = 2–5 s within about W | **As predicted:** 1.31 s (W = 2), 1.94 s (W = 5). At W = 0.5 and 1 s the signal is at or below the threshold; the listed times are noise and are marked unreliable |
+| Isolation | none | **As predicted.** Without isolation only Fallback is a safe reaction (Degraded would fly on a failed attitude sensor) |
+
+**Slip caught in review of the first output:** the W = 5 s cell for the fault at 2.10 s
+first showed 2.90 s, an artefact of the window not being full until 5 s. The script now
+reports n/a for such cells.
 

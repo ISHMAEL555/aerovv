@@ -351,6 +351,12 @@ deviations were in test design, in the first control design, or in the monitor d
 - no target hardware or timing;
 - no certification liaison.
 
+**Attitude/rate consistency (ER1-11 study, analysis only):** comparing the change in
+attitude with integrated pitch rate would see R-01, R-02 (including the reversed
+polarity, in 2.9 s) and most of R-03 with a 2 s window, but it cannot tell which sensor
+failed, so only Fallback is a safe reaction. Its thresholds are optimistic because the
+simulated attitude sensor has no noise ([study](reviews/consistency_study.md)).
+
 **Hazard measure:** AN_001 and AN_003 take |α| ≥ 0.47 rad (stall) as the hazard. TP-012
 shows that a runaway produces a steep dive with α well below that, so these analyses
 under-state actuator-fault consequences (finding 11).
