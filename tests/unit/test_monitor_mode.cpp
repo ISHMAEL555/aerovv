@@ -40,8 +40,8 @@ TEST(Monitor, TC_018_Robustness_persistence_interrupted_and_saturating) {
 // Verifies: LLR-010
 TEST(Monitor, TC_019_Normal_miscompare_agreeing_position) {
     EXPECT_FALSE(miscompare_frame(-0.1343, -0.1343));
-    EXPECT_FALSE(miscompare_frame(0.1, 0.0));
-    EXPECT_FALSE(miscompare_frame(-0.2, 0.0));
+    EXPECT_FALSE(miscompare_frame(0.05, 0.0));    // within 0.10 rad of the expected position
+    EXPECT_FALSE(miscompare_frame(-0.09, 0.0));
 }
 
 // Verifies: LLR-010
@@ -53,6 +53,30 @@ TEST(Monitor, TC_020_Robustness_miscompare_threshold_and_nonfinite) {
     EXPECT_TRUE(miscompare_frame(std::numeric_limits<double>::quiet_NaN(), 0.0));
     EXPECT_TRUE(miscompare_frame(std::numeric_limits<double>::infinity(), 0.0));
     EXPECT_TRUE(miscompare_frame(-std::numeric_limits<double>::infinity(), 0.0));
+}
+
+// Verifies: LLR-024
+TEST(Monitor, TC_047_Normal_expected_position_first_order_response) {
+    double x = 0.0;
+    const double c = 0.2;
+    for (int k = 1; k <= 5; ++k) {
+        x = expected_position_update(x, c);
+        EXPECT_NEAR(x, c * (1.0 - std::pow(0.44246, k)), 1e-5);  // value from LLR-024 acceptance
+    }
+    EXPECT_EQ(expected_position_update(-0.1343, -0.1343), -0.1343);  // no change at equilibrium
+}
+
+// Verifies: LLR-024
+TEST(Monitor, TC_048_Robustness_expected_position_full_range_converges) {
+    double x = -cfg::kDeMax;
+    for (int k = 0; k < 200; ++k) {
+        x = expected_position_update(x, cfg::kDeMax);
+        EXPECT_TRUE(std::isfinite(x));
+        EXPECT_LE(x, cfg::kDeMax);
+        EXPECT_GE(x, -cfg::kDeMax);
+    }
+    EXPECT_NEAR(x, cfg::kDeMax, 1e-12);
+    EXPECT_NEAR(expected_position_update(0.0, 1.0), 0.55754, 1e-12);  // gain from LLR-024
 }
 
 namespace {

@@ -40,7 +40,7 @@ TEST(Pcf, TC_039_Normal_healthy_actuator_never_confirms_elevator_fault) {
 }
 
 // Verifies: LLR-011
-TEST(Pcf, TC_040_Robustness_miscompare_needs_three_consecutive_frames) {
+TEST(Pcf, TC_040_Robustness_miscompare_needs_four_consecutive_frames) {
     Pcf pcf;
     const double far = cfg::kDeTrim + cfg::kMiscompareThreshold + 0.01;  // beyond threshold
     auto step_with_pos = [&](std::uint32_t k, double pos) {
@@ -52,7 +52,8 @@ TEST(Pcf, TC_040_Robustness_miscompare_needs_three_consecutive_frames) {
     EXPECT_EQ(step_with_pos(3U, pcf.state().de_cmd_prev).display.mode, Mode::Normal);  // resets
     EXPECT_EQ(step_with_pos(4U, far).display.mode, Mode::Normal);
     EXPECT_EQ(step_with_pos(5U, far).display.mode, Mode::Normal);
-    const FswOutputs o = step_with_pos(6U, far);                                       // third in a row
+    EXPECT_EQ(step_with_pos(6U, far).display.mode, Mode::Normal);                      // third in a row
+    const FswOutputs o = step_with_pos(7U, far);                                       // fourth in a row
     EXPECT_EQ(o.display.mode, Mode::Safe);
     EXPECT_EQ(o.display.fault_source, FaultSource::Elevator);
 }
@@ -127,6 +128,7 @@ TEST(Pcf, TC_045_Normal_reset_initial_state) {
     EXPECT_EQ(s.theta_held, cfg::kThetaTrim);
     EXPECT_EQ(s.ref_held, cfg::kThetaTrim);
     EXPECT_EQ(s.de_cmd_prev, cfg::kDeTrim);
+    EXPECT_EQ(s.de_expected, cfg::kDeTrim);
     EXPECT_FALSE(s.theta_latch);
 }
 
@@ -152,5 +154,6 @@ TEST(Pcf, TC_046_Robustness_reset_after_faults_restores_everything) {
     EXPECT_EQ(s.theta_held, cfg::kThetaTrim);
     EXPECT_EQ(s.ref_held, cfg::kThetaTrim);
     EXPECT_EQ(s.de_cmd_prev, cfg::kDeTrim);
+    EXPECT_EQ(s.de_expected, cfg::kDeTrim);
     EXPECT_FALSE(s.theta_latch);
 }
