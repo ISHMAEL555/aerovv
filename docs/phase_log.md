@@ -239,4 +239,4 @@ actuator-bandwidth, sensor-noise, sensor-latency, sp-match-tolerance (P3).
 
 ### Time spent
 
-About 0.5 h of build session (02:52–03:20 UTC), against a 3 h budget.
+About 0.4 h of build session (02:52–03:13 UTC), against a 3 h budget.
