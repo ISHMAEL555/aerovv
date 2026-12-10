@@ -154,3 +154,89 @@ All of these are to be justified in Phase 2, with `TBD-frame-rate`.
 
 About 0.3 h of build session (02:31–02:50 UTC, plus planning), against a 4 h budget.
 Review time is not yet included.
+
+---
+
+## Phase 2 — HLR, LLR, PSAC, SVP; TBD resolution
+
+**Date:** 2026-12-10
+**Exit criterion:** Every SYS has HLRs; every HLR has LLRs; requirement checklist passed.
+**Status:** Met. Script check PASS: 14 SYS → 26 HLR → 23 LLR. Checklist passed after 2
+findings. Ishmael gave blanket approval to proceed through all phases. All Phase 2
+artifacts are self-reviewed by Claude; Ishmael's independent review is pending.
+
+### What was built
+
+- `docs/tbd_register.md`: every TBD with its status, value and source or derivation.
+  Frame-rate and persistence derivations.
+- `docs/change_log.md` CR-001: TBD values applied to SYS-001, 002, 005, 009 and 013,
+  which go back to draft.
+- CONOPS rev. 2 (freshness = sequence counter); FMEA rev. 1 (FM-02a/b, residual risk
+  R-03).
+- `requirements/hlr.yaml` (26, 6 derived) and `requirements/llr.yaml` (23, 1 derived).
+- `docs/plans/PSAC.md`, `docs/plans/SVP.md` (one page each).
+- `docs/reviews/requirements_checklist.md`, including the safety review of the derived
+  requirements.
+
+### Key decisions and why
+
+| Decision | Why |
+|---|---|
+| D1: 100 Hz | Half-frame hold delay ≤ 5° phase at ω_n needs ≥ 61.8 Hz; 100 Hz gives 3.09° |
+| D2: sequence counter | Deterministic, needs no noise data. Cost: residual risk R-03 (stuck value, live counter) |
+| D3: ±0.5°, 5 s, 5° step | MIL-DTL-9490E §3.1.2.1 (read via mirror; the D-revision text was not available). UAV treated as Class I |
+| D4: N_confirm = 2 | Smallest count that rides through one bad frame. The Phase 4 time-budget analysis must confirm it |
+| D5: `double` | Removes precision from the analysis on a host-only project |
+| D6: hold last valid reference | Corrupt reference from outside ≠ aircraft sensor fault |
+| Elevator limit ±45° | Source autopilot for this airframe (mavsim `autopilot.py` line 46) |
+| Gyro range 250 °/s | PS-MPU-6000A-00 Rev 3.1 §6.1 (read directly). Smallest range, to be confirmed in P3 |
+| Reject, hold, then confirm | A bad sample is never used, even within the confirmation window. That makes N_confirm about availability, not exposure to NaN |
+
+### Open TBDs
+
+kp, ki, kq, kp-degraded, degraded-cmd-limit, degraded-tolerance (P4);
+miscompare-threshold, miscompare-time (P4);
+actuator-bandwidth, sensor-noise, sensor-latency, sp-match-tolerance (P3).
+
+### Walkthrough
+
+- **Three requirement layers, three questions:**
+  - SYS: *what must the system do* to control the hazards?
+  - HLR: *what must each software component do*?
+  - LLR: *exactly how* does each function behave? Precise enough that two engineers
+    would write the same code.
+- **Trace runs both ways.** Down: nothing required is forgotten. Up: no code exists
+  without a reason.
+- **Derived requirements.** These come from design choices, for example "hold the last
+  good value", and nobody's safety analysis has seen them. So each one is listed and
+  checked for whether it creates a new hazard.
+- **The TBD register.** Every number in the project lives there, with its origin. Some
+  are derived (frame rate from a phase budget), some are sourced (±0.5° from
+  MIL-DTL-9490E, ±45° from the airframe's source code), and some are deliberately left
+  open until the phase that has the data.
+- **CR-001.** Changing a reviewed requirement, even only to fill in a TBD, goes through
+  change control: the reason, the impact, and re-verification. The change was small
+  because it happened before any code existed. That is exactly why requirements get
+  settled early.
+
+### Interview questions
+
+1. **"Why does your monitor wait 2 frames before declaring a fault — isn't that 10 ms of
+   flying on bad data?"**
+   No. Every bad sample is rejected in the frame it arrives, and the controller holds
+   the last good value. The 2-frame persistence only decides *when to change mode*. It
+   exists so a single glitch doesn't cost us the full control law, which is an
+   availability argument. The safety bound comes from a time-to-hazard analysis.
+2. **"What is a derived requirement and what do you do with it?"**
+   One that doesn't trace to a parent: it comes from a design decision, for example
+   anti-windup or holding the last reference. DO-178C requires them to be identified
+   and provided to the system safety assessment, because the safety analysis never saw
+   them. I flag them `derived: true` and review each for new failure conditions.
+3. **"Where did your ±0.5° tolerance come from?"**
+   MIL-DTL-9490E §3.1.2.1 attitude-hold accuracy in smooth air, achieved within 5 s for
+   Class I–III aircraft. Treating a small UAV as Class I is my judgement, and it's
+   recorded as such. Every number has an entry in the TBD register with its source.
+
+### Time spent
+
+About 0.5 h of build session (02:52–03:20 UTC), against a 3 h budget.
