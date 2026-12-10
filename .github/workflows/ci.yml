@@ -37,6 +37,9 @@ jobs:
       - name: Attitude/rate consistency study (ER1-11, analysis only)
         run: python tools/consistency_study.py
 
+      - name: Sweeps of actuator tau, slew rate and sensor latency (ER1-07, analysis only)
+        run: python tools/sweep_study.py
+
       - name: Structural coverage of src/fsw (requirement-based TC_ tests only)
         run: |
           cmake --preset coverage && cmake --build --preset coverage -j

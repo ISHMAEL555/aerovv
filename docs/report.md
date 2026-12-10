@@ -342,6 +342,12 @@ ISA sea level, wings level, calm air, short period only), with the reference, ac
 sensor and fault ranges listed in [CONOPS §6a](conops.md). Anything outside it is not
 verified (ER1-06).
 
+**Margins beyond the envelope (ER1-07 [sweep study](reviews/sweep_study.md)):**
+- a slower actuator causes a false elevator fault from τ ≈ 0.045 s (2.4× its allocation);
+- a slower slew from about 3.0 rad/s (1.9× below its allocation);
+- sensor latency breaks attitude-hold accuracy at 70 ms (60 ms passes), the narrowest
+  margin found.
+
 **Model limitations:**
 - short period only (constant speed, no phugoid);
 - no C_mα̇;

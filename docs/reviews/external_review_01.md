@@ -20,7 +20,7 @@ Disposition: **A** = Accept, **PA** = Partially accept, **R** = Reject.
 | ER1-04 | CR-04 | Actuator monitor detection coverage and false-alarm performance | A | False alarms only shown in nominal runs at the two τ ends; detection only for a jam at its current position; the undetectable band (jam within 0.10 rad of expected) is named but not measured | CR-007 (d) for the false-alarm check over all nominal runs and the fault-class scenarios; CR-008 for detection coverage and latency (with ER1-13) |
 | ER1-05 | CR-05 | Remove claims that fixed trim guarantees safety | PA | No "guarantee" wording exists; the two benign-trim claims under ER1-01 are the same issue | CR-004 (a) |
 | ER1-06 | CR-06 | Validate beyond 25 m/s | PA | Declare the envelope as the single trim point and record it as a limitation. Multi-point validation needs new trim derivations per speed: out of scope | CONOPS rev. 7 §6a (§3; done) |
-| ER1-07 | CR-07 | Parameter sweeps | PA | Sweep actuator τ and sensor latency with the existing analysis harness. Airspeed, density and CG sweeps depend on ER1-06 and are deferred | New analysis test, planned after (d) |
+| ER1-07 | CR-07 | Parameter sweeps | PA | Sweep actuator τ and sensor latency with the existing analysis harness. Airspeed, density and CG sweeps depend on ER1-06 and are deferred | [sweep_study.md](sweep_study.md) (§3; done; slew rate added) |
 | ER1-08 | CR-08 | Actuator rate limit and saturation recovery | A | No rate limit is modelled (ASM-12). The rate value must be sourced or allocated (rule 3) before F6 is re-run. Doing so found design defect PR-001 (false elevator fault with a servo-speed actuator) | CR-006 (c), fixing PR-001 |
 | ER1-09 | CR-09 | Attitude-sensor noise, bias, drift, latency | PA | Drift exists (F7). Add constant bias and latency as scenario parameters. Noise stays zero until a sourced value exists (rule 3) | TP-017 (§3; done with ER1-20) |
 | ER1-10 | CR-10 | Overshoot, peak pitch rate, control effort, saturation time | A | Saturation time is already measured (TP-007); add the other metrics to the closed-loop reports | Test and report tooling, planned after (d) |
@@ -228,4 +228,43 @@ slowest allocated rate; sensor latency 0–20 ms; the 32 fault scenarios; runs u
 and what it does not (other speeds, altitudes, mass and CG; bank; gusts; phugoid and
 long-term behaviour; other flight phases; attitude noise and servo load; hardware). The
 report's §10 points to it. Documentation only; no prediction to test.
+
+
+### ER1-07 — Sweeps: actuator time constant, actuator slew rate, sensor latency
+
+**Method.** `tools/sweep_study.py` runs the closed-loop simulator (unmodified flight
+software) on TP-011's profile: +5° at 2 s, −5° at 10 s, +30° at 18 s (saturating), back
+to trim at 28 s. It varies one parameter at a time, with the others nominal:
+- actuator τ from 0.002 to 0.06 s (allocation 0.008176–0.016352 s);
+- actuator slew rate from 2 to 6.16 rad/s (allocation ≥ 6.16 rad/s);
+- sensor latency from 0 to 10 frames (0–100 ms).
+
+Per point it records:
+- **SYS-016:** any mode change in this healthy run is a false alarm;
+- **SYS-001:** |θ_ref − θ| ≤ 0.5° from 5 s after each ±5° step until the next step;
+- the overshoot of the first step.
+
+The result is the first grid point where each requirement breaks, at the resolution of
+the grid. Analysis only.
+
+**Predictions** (before the tool exists):
+
+| Sweep | Prediction |
+|---|---|
+| τ above the allocation | False elevator fault first, once the actuator lags the model (τ_m = 0.012264 s) by more than 0.10 rad during a rate-limited ramp: 3.554 rad/s × (τ − τ_m) > 0.10, so **τ ≈ 0.04 s** (about 2.4× the allocation's upper end) |
+| τ below the allocation | No false alarm at any τ: the lag difference is at most 3.554 × τ_m = 0.044 rad < 0.10 |
+| Slew rate below 6.16 rad/s | False alarm once the actuator cannot keep up with the 3.554 rad/s command ramp: **at about 3.5 rad/s**, a margin of about 1.7× below the allocation |
+| Latency | No false alarm (the monitor does not use the delayed sensors). SYS-001 breaks as the delay eats the 59.5° phase margin at the 14.5 rad/s crossover: all of it at about 0.072 s ≈ 7 frames, so **SYS-001 fails at about 5–7 frames** |
+
+**Results** (`tools/sweep_study.py`; record in [sweep_study.md](sweep_study.md)):
+
+| Sweep | Predicted | Result |
+|---|---|---|
+| τ above the allocation | false alarm at τ ≈ 0.04 s | **As predicted:** passes at 0.040 s, false alarm at 0.045 s (2.4× the allocation's upper end) |
+| τ below the allocation | never a false alarm | **As predicted:** none down to 0.002 s |
+| Slew rate | false alarm at about 3.5 rad/s | **Slightly better than predicted:** passes at 3.25, false alarm at 3.0 rad/s (1.9× margin below 6.16) |
+| Latency | no false alarm; SYS-001 fails at about 5–7 frames | **As predicted, at the upper end:** passes at 60 ms, fails at 70 ms; no false alarm at any delay |
+
+Where SYS-001 fails together with a false alarm, the false Fallback is the cause, not a
+degraded loop. Latency is the narrowest margin found.
 
