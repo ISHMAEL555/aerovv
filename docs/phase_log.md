@@ -423,4 +423,84 @@ About 0.1 h of build session (03:13–03:18 UTC).
 
 ### Time spent
 
-About 0.6 h of build session (03:18–03:55 UTC).
+About 0.15 h of build session (03:18–03:26 UTC), plus control-design iteration.
+
+---
+
+## Phase 5 — Unit tests (normal range and robustness)
+
+**Date:** 2026-12-10
+**Exit criterion:** All LLRs have passing tests; coverage measured.
+**Status:** Met.
+- 46 requirement-based tests (TC_001..TC_046) all pass, and all 23 LLRs have both a
+  `Normal` and a `Robustness` test (checked by script from the `// Verifies:` tags).
+- Structural coverage of `src/fsw` **from the requirement-based tests only**:
+
+| Metric | Covered |
+|---|---|
+| Statements (lines) | 115/115 (100 %) |
+| Branches | 74/74 (100 %) |
+| Decisions (gcovr `--decisions`) | 30/30 (100 %) |
+| Functions | 19/19 (100 %) |
+
+### What was built
+
+- `tests/unit/`:
+  - `test_validation.cpp` (TC_001..016);
+  - `test_monitor_mode.cpp` (TC_017..024);
+  - `test_controller_display.cpp` (TC_025..038);
+  - `test_pcf.cpp` (TC_039..046, software integration through `Pcf::step`).
+- The coverage test preset now runs only tests named `TC_`.
+
+### Notes
+
+- **Coverage was first measured with all tests, then corrected.** The first measurement
+  ran every ctest test, including the model-validation and analysis tests, which also
+  call flight functions. That breaks the SVP rule that structural coverage comes from
+  requirement-based tests. It was re-measured with the unit tests alone (still 100 %),
+  and the preset was fixed so this cannot recur.
+- **Robustness cases include:** NaN, ±inf, `DBL_MAX`, subnormals; exactly-at and
+  `nextafter`-beyond every range bound; repeated and wrapped sequence counters; counter
+  saturation over 1000 frames; all 24 mode × fault combinations; anti-windup 1e-9 inside
+  and outside the limit; NaN samples never reaching the display.
+- **Expected values come from the requirement text.** For example, the control-law
+  formula is re-stated in the test from LLR-015, not copied from the code.
+- All tests passed on the first run. A first-time pass was not taken as proof that the
+  tests are good: the 100 % decision coverage, and the tag check showing each LLR has
+  both test kinds, are the evidence that they exercise what they should.
+
+### Walkthrough
+
+- **Normal-range tests** show the function does its job with sensible inputs.
+- **Robustness tests** attack the edges: exactly on a boundary, one floating-point step
+  beyond it (`std::nextafter`), NaN and infinity, a repeated sequence counter, a counter
+  wrapping from 0xFFFFFFFF to 0.
+- **Structural coverage answers a different question:** did the requirement-based tests
+  execute every statement and every decision outcome in the code? If not, either a
+  requirement is missing (untested code without a reason) or a test is missing. Here
+  both were complete.
+- **Why the coverage source matters.** Coverage only counts if it comes from
+  requirement-based tests. Analysis code that happens to run a function proves nothing
+  about requirements, which is why the first measurement was thrown out.
+
+### Interview questions
+
+1. **"What's the difference between requirements coverage and structural coverage?"**
+   Requirements coverage: every requirement has tests (here, every LLR has a normal and
+   a robustness test). Structural coverage: those tests executed every statement and
+   decision in the code. Each catches what the other misses — structural gaps reveal
+   untested or unintended code; requirements gaps reveal behaviour nobody checked.
+2. **"How do you choose robustness test values?"**
+   From the requirement's boundaries and the input domain: exactly at each bound and
+   one representable step beyond (`nextafter`), NaN and ±inf for every floating-point
+   input, stale and wrapped counters for freshness, and saturation for counters. The
+   inclusive or exclusive wording of each bound in the LLR decides the expected result.
+3. **"You got 100 % on the first run — what makes you trust that?"**
+   I checked that the number came from the right tests — my first measurement included
+   analysis tests and I discarded it. And 100 % decision coverage only shows everything
+   ran; the test expectations come from the requirements, so a wrong implementation
+   would have failed them.
+
+### Time spent
+
+About 0.15 h (03:27–03:37 UTC).
