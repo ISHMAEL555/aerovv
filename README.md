@@ -67,7 +67,7 @@ Outputs:
 | `tests/closed_loop/` | Closed-loop tests (pytest) and scenarios; procedures in `docs/test_procedures/` |
 | `tests/sim/`, `tests/analysis/`, `tests/tools/` | Simulator validation, analyses, trace-tool self-tests |
 | `tools/` | `trace_matrix.py`, `make_report.py`, `control_design.py`, `reproduce.sh` |
-| `docs/reviews/` | Requirements checklist, MC/DC example, coverage analysis, external review 01 and its dispositions |
+| `docs/reviews/` | Requirements checklist, MC/DC example, coverage analysis, external review 01 and its dispositions, attitude/rate consistency study |
 | `docs/change_log.md` | Change requests CR-001..008 and problem report PR-001 |
 | `docs/phase_log.md` | What was built in each phase, decisions, findings, interview questions |
 
