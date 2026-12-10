@@ -1,0 +1,428 @@
+# Software high-level requirements (HLR) for the PCF software item (src/fsw).
+#
+# HLRs say WHAT each software component does; LLRs (llr.yaml) say HOW.
+# Allocation names the component: fsw/validation, fsw/monitor, fsw/mode_manager,
+# fsw/controller, fsw/display_out, fsw/pcf (frame executive).
+#
+# derived: true means the requirement does not trace to a SYS requirement. It comes
+# from a design decision. Every derived requirement is listed for safety review in
+# docs/reviews/requirements_checklist.md (DO-178C / ARP4754B: derived requirements
+# are fed back to the safety assessment).
+#
+# Values: frame period T = 0.01 s; δe_trim = −0.1343 rad and θ_trim = 0.05344 rad
+# (CONOPS §5.3); other values from docs/tbd_register.md.
+
+# ---------------------------------------------------------------- validation
+- id: HLR-001
+  statement: >
+    The validation component shall accept the pitch-rate sample in a frame only if its
+    validity flag is true, its value is finite, its magnitude is less than
+    4.3633 rad/s, and its sequence counter differs from the previous frame's.
+  rationale: Defines a usable pitch-rate sample; anything else is rejected that frame (SYS-002).
+  parents: [SYS-002]
+  hazards: [HAZ-02]
+  derived: false
+  verification: test
+  acceptance: >
+    A sample meeting all four conditions is accepted; failing any one of them it is
+    rejected, including NaN, ±inf, ±4.3633 rad/s exactly and a repeated counter.
+  allocation: fsw/validation
+  status: draft
+
+- id: HLR-002
+  statement: >
+    The validation component shall accept the pitch-attitude sample in a frame only if
+    its validity flag is true, its value is finite, its value is within −π/2 to π/2 rad
+    inclusive, and its sequence counter differs from the previous frame's.
+  rationale: Defines a usable pitch-attitude sample (SYS-005, SYS-013, SYS-014).
+  parents: [SYS-005, SYS-013, SYS-014]
+  hazards: [HAZ-03, HAZ-06]
+  derived: false
+  verification: test
+  acceptance: >
+    A sample meeting all four conditions is accepted; failing any one it is rejected,
+    including NaN, ±inf, values just outside ±π/2 and a repeated counter.
+  allocation: fsw/validation
+  status: draft
+
+- id: HLR-003
+  statement: >
+    The validation component shall provide to the controller the most recently
+    accepted value of each sensor, or 0 rad/s for pitch rate and 0.05344 rad for pitch
+    attitude if no sample has yet been accepted.
+  rationale: >
+    Derived. A rejected sample must not be used, but the control law still needs a
+    value during the confirmation window. Holding the last accepted value is the
+    smallest change; the initial values are trim (CONOPS §5.3). Safety review: hold
+    lasts at most one frame before the fault is confirmed (N_confirm = 2), and the
+    Phase 4 time-budget analysis bounds its effect.
+  parents: []
+  hazards: [HAZ-02, HAZ-03]
+  derived: true
+  verification: test
+  acceptance: >
+    After a rejected sample the provided value equals the last accepted value; before
+    any acceptance it equals the stated initial value.
+  allocation: fsw/validation
+  status: draft
+
+- id: HLR-004
+  statement: >
+    The validation component shall provide to the controller the most recent pitch
+    reference that was finite and within −π/2 to π/2 rad, or 0.05344 rad if no such
+    reference has been received.
+  rationale: >
+    Derived (decision D6). The reference comes from outside the boundary and may be
+    corrupt. The aircraft's own sensors are healthy, so no mode change is made; the
+    last good reference is held. Safety review: a held reference keeps the aircraft
+    at a previously commanded attitude, which is no worse than the command itself.
+  parents: []
+  hazards: [HAZ-01]
+  derived: true
+  verification: test
+  acceptance: >
+    NaN, ±inf and out-of-range references are ignored and the previous valid
+    reference is used; before any valid reference, θ_trim is used.
+  allocation: fsw/validation
+  status: draft
+
+# ---------------------------------------------------------------- monitor
+- id: HLR-005
+  statement: >
+    The monitor component shall confirm a pitch-rate fault in the frame in which the
+    pitch-rate sample has been rejected for 2 consecutive frames.
+  rationale: Persistence rides through one bad frame and confirms on the second (SYS-002).
+  parents: [SYS-002]
+  hazards: [HAZ-02]
+  derived: false
+  verification: test
+  acceptance: >
+    One rejected frame does not confirm; two consecutive rejected frames confirm in
+    the second frame; an accepted frame in between restarts the count.
+  allocation: fsw/monitor
+  status: draft
+
+- id: HLR-006
+  statement: >
+    The monitor component shall confirm a pitch-attitude fault in the frame in which
+    the pitch-attitude sample has been rejected for 2 consecutive frames.
+  rationale: As HLR-005, for pitch attitude (SYS-005).
+  parents: [SYS-005]
+  hazards: [HAZ-03]
+  derived: false
+  verification: test
+  acceptance: As HLR-005, for the pitch-attitude sample.
+  allocation: fsw/monitor
+  status: draft
+
+- id: HLR-007
+  statement: >
+    The monitor component shall confirm an elevator fault when the elevator position
+    differs from the previous frame's elevator command by more than
+    TBD-miscompare-threshold, or is non-finite, for TBD-miscompare-time consecutive
+    frames.
+  rationale: >
+    Detects jam, runaway or bad position feedback (SYS-006). Comparing against the
+    previous frame's command allows for the actuator having had one frame to respond.
+    A non-finite position cannot show agreement, so it counts as a miscompare.
+  parents: [SYS-006]
+  hazards: [HAZ-04, HAZ-01]
+  derived: false
+  verification: test
+  acceptance: >
+    Error above threshold for the required count confirms; one frame fewer does not;
+    error at or below threshold restarts the count; a NaN position counts as a
+    miscompare.
+  allocation: fsw/monitor
+  status: draft
+
+# ---------------------------------------------------------------- mode_manager
+- id: HLR-008
+  statement: >
+    The mode manager shall set the mode to Normal and the fault source to None at
+    initialisation.
+  rationale: >
+    Derived. The system requirements do not state an initial mode. Normal is the only
+    mode with full capability. Safety review: if a sensor is bad at start-up, the
+    fault is confirmed within 2 frames anyway.
+  parents: []
+  hazards: [HAZ-01]
+  derived: true
+  verification: test
+  acceptance: After initialisation the mode is Normal and the fault source is None.
+  allocation: fsw/mode_manager
+  status: draft
+
+- id: HLR-009
+  statement: >
+    The mode manager shall change the mode from Normal to Degraded in the frame in
+    which a pitch-rate fault is confirmed.
+  rationale: SYS-002.
+  parents: [SYS-002]
+  hazards: [HAZ-02]
+  derived: false
+  verification: test
+  acceptance: In Normal, a confirmed pitch-rate fault gives Degraded in the same frame.
+  allocation: fsw/mode_manager
+  status: draft
+
+- id: HLR-010
+  statement: >
+    The mode manager shall change the mode to Safe in the frame in which a
+    pitch-attitude fault is confirmed.
+  rationale: SYS-005; applies from Normal or Degraded.
+  parents: [SYS-005]
+  hazards: [HAZ-03]
+  derived: false
+  verification: test
+  acceptance: From Normal and from Degraded, a confirmed attitude fault gives Safe in the same frame.
+  allocation: fsw/mode_manager
+  status: draft
+
+- id: HLR-011
+  statement: >
+    The mode manager shall change the mode to Safe in the frame in which an elevator
+    fault is confirmed.
+  rationale: SYS-006; applies from Normal or Degraded.
+  parents: [SYS-006]
+  hazards: [HAZ-04]
+  derived: false
+  verification: test
+  acceptance: From Normal and from Degraded, a confirmed elevator fault gives Safe in the same frame.
+  allocation: fsw/mode_manager
+  status: draft
+
+- id: HLR-012
+  statement: >
+    The mode manager shall never change the mode from Degraded to Normal or from Safe
+    to any other mode.
+  rationale: Latching transitions (SYS-008).
+  parents: [SYS-008]
+  hazards: [HAZ-02, HAZ-03, HAZ-04, HAZ-08]
+  derived: false
+  verification: test
+  acceptance: >
+    For every combination of fault inputs, Degraded never becomes Normal and Safe
+    never changes.
+  allocation: fsw/mode_manager
+  status: draft
+
+- id: HLR-013
+  statement: >
+    The mode manager shall set the fault source, in each frame in which the mode
+    changes, to the confirmed fault that caused the change, taking pitch attitude
+    before elevator before pitch rate when several are confirmed in that frame.
+  rationale: >
+    SYS-012 asks for the source. The priority rule is derived: it names the fault with
+    the most severe consequence (Safe-mode causes before the Degraded-mode cause).
+  parents: [SYS-012]
+  hazards: [HAZ-08]
+  derived: false
+  verification: test
+  acceptance: >
+    Each single fault gives its own source; simultaneous faults give the prioritised
+    source; the source does not change while the mode does not change.
+  allocation: fsw/mode_manager
+  status: draft
+
+# ---------------------------------------------------------------- controller
+- id: HLR-014
+  statement: >
+    In Normal mode, the controller shall compute the elevator command as δe_trim minus
+    a proportional-plus-integral term on the pitch-attitude error plus a damping term
+    proportional to pitch rate, with gains TBD-kp, TBD-ki and TBD-kq.
+  rationale: >
+    PI attitude hold with rate damping (CONOPS §1.2), meeting SYS-001. Sign: positive
+    δe is trailing-edge down, which pitches nose-down (CONOPS §3).
+  parents: [SYS-001]
+  hazards: [HAZ-01]
+  derived: false
+  verification: test
+  acceptance: >
+    Unit: the command equals the stated formula for given inputs and state.
+    Closed loop: SYS-001 performance is met.
+  allocation: fsw/controller
+  status: draft
+
+- id: HLR-015
+  statement: >
+    In Degraded mode, the controller shall compute the elevator command as δe_trim
+    minus TBD-kp-degraded times the pitch-attitude error, without using pitch rate.
+  rationale: Attitude-only proportional law after a pitch-rate fault (SYS-003).
+  parents: [SYS-003]
+  hazards: [HAZ-01, HAZ-02]
+  derived: false
+  verification: test
+  acceptance: >
+    Unit: the command is independent of the pitch-rate input. Closed loop: SYS-003 met
+    in faults F1–F3.
+  allocation: fsw/controller
+  status: draft
+
+- id: HLR-016
+  statement: >
+    In Degraded mode, the controller shall limit the elevator command to
+    δe_trim ± TBD-degraded-cmd-limit.
+  rationale: SYS-004.
+  parents: [SYS-004]
+  hazards: [HAZ-05, HAZ-02]
+  derived: false
+  verification: test
+  acceptance: Commands beyond the band are clamped to its edge; commands inside are unchanged.
+  allocation: fsw/controller
+  status: draft
+
+- id: HLR-017
+  statement: >
+    In Safe mode, the controller shall set the elevator command to −0.1343 rad.
+  rationale: SYS-007 (δe_trim, CONOPS §5.2).
+  parents: [SYS-007]
+  hazards: [HAZ-03, HAZ-04]
+  derived: false
+  verification: test
+  acceptance: In Safe mode the command equals −0.1343 rad whatever the inputs.
+  allocation: fsw/controller
+  status: draft
+
+- id: HLR-018
+  statement: >
+    The controller shall limit the elevator command to within ±0.7854 rad in every
+    mode.
+  rationale: SYS-009.
+  parents: [SYS-009]
+  hazards: [HAZ-05]
+  derived: false
+  verification: test
+  acceptance: No output ever exceeds ±0.7854 rad, including at the limit and for extreme inputs.
+  allocation: fsw/controller
+  status: draft
+
+- id: HLR-019
+  statement: >
+    In Normal mode, the controller shall not update the attitude-error integral in a
+    frame in which updating it would make the unlimited elevator command exceed
+    ±0.7854 rad.
+  rationale: >
+    Derived (anti-windup). Without it, the integral keeps growing during saturation
+    (fault F6) and causes a large overshoot afterwards. Safety review: this reduces
+    HAZ-05 exposure and supports SYS-001 recovery after saturation.
+  parents: []
+  hazards: [HAZ-05]
+  derived: true
+  verification: test
+  acceptance: >
+    During saturation the integral is unchanged; when the command is within limits
+    the integral accumulates error × T.
+  allocation: fsw/controller
+  status: draft
+
+- id: HLR-020
+  statement: >
+    The monitor component shall compare the elevator position with the limited
+    elevator command output in the previous frame.
+  rationale: >
+    A healthy actuator follows the limited command, so command saturation alone never
+    produces a miscompare (SYS-010).
+  parents: [SYS-010, SYS-006]
+  hazards: [HAZ-01]
+  derived: false
+  verification: test
+  acceptance: >
+    With the command saturated and the position equal to the limited command, no
+    miscompare frame is counted.
+  allocation: fsw/monitor
+  status: draft
+
+# ---------------------------------------------------------------- display_out
+- id: HLR-021
+  statement: >
+    The display output component shall output in every frame the mode in effect after
+    that frame's mode management.
+  rationale: SYS-011.
+  parents: [SYS-011]
+  hazards: [HAZ-08]
+  derived: false
+  verification: test
+  acceptance: The output mode equals the mode manager's mode in every frame, including the transition frame.
+  allocation: fsw/display_out
+  status: draft
+
+- id: HLR-022
+  statement: >
+    The display output component shall output in every frame the fault source held by
+    the mode manager.
+  rationale: SYS-012.
+  parents: [SYS-012]
+  hazards: [HAZ-08]
+  derived: false
+  verification: test
+  acceptance: The output fault source equals the mode manager's fault source in every frame.
+  allocation: fsw/display_out
+  status: draft
+
+- id: HLR-023
+  statement: >
+    In a frame in which the pitch-attitude sample is rejected, the display output
+    component shall output the pitch attitude as removed and set the pitch failure
+    flag.
+  rationale: SYS-013.
+  parents: [SYS-013]
+  hazards: [HAZ-06]
+  derived: false
+  verification: test
+  acceptance: Every rejected frame outputs pitch removed (valid = false, value 0) and the flag set.
+  allocation: fsw/display_out
+  status: draft
+
+- id: HLR-024
+  statement: >
+    From the frame in which a pitch-attitude fault is confirmed until
+    re-initialisation, the display output component shall output the pitch attitude
+    as removed and set the pitch failure flag.
+  rationale: >
+    Derived. A sensor that has failed is not trusted again in the same flight, even if
+    its samples later look valid (consistent with latching, SYS-008). Safety review:
+    removes the risk of an intermittent sensor showing misleading attitude (HAZ-06).
+  parents: []
+  hazards: [HAZ-06]
+  derived: true
+  verification: test
+  acceptance: After confirmation, later accepted samples still give pitch removed and the flag set.
+  allocation: fsw/display_out
+  status: draft
+
+- id: HLR-025
+  statement: >
+    In a frame in which the pitch-attitude sample is accepted and no pitch-attitude
+    fault has been confirmed, the display output component shall output the accepted
+    pitch attitude and clear the pitch failure flag.
+  rationale: SYS-014.
+  parents: [SYS-014]
+  hazards: [HAZ-07]
+  derived: false
+  verification: test
+  acceptance: The output value equals the accepted sample and the flag is clear.
+  allocation: fsw/display_out
+  status: draft
+
+# ---------------------------------------------------------------- pcf (executive)
+- id: HLR-026
+  statement: >
+    The PCF software shall, once per 0.01 s frame, run validation, monitoring, mode
+    management, control and display output in that order, using the results of
+    earlier steps from the same frame.
+  rationale: >
+    Derived (architecture). This order is what lets a fault be confirmed, change the
+    mode, change the control law and change the display in one frame, which the
+    latency figures in SYS-002, SYS-005 and SYS-013 rely on. Frame rate from the TBD
+    register §2.1. Safety review: no new hazard; it is the basis for the latency
+    claims.
+  parents: []
+  hazards: [HAZ-02, HAZ-03, HAZ-06]
+  derived: true
+  verification: test
+  acceptance: >
+    In the frame in which a fault is confirmed, the elevator command and the display
+    already reflect the new mode.
+  allocation: fsw/pcf
+  status: draft
