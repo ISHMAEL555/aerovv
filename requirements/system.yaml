@@ -54,7 +54,7 @@
 - id: SYS-003
   statement: >
     In Degraded mode, the PCF shall control pitch attitude without using pitch-rate
-    data, keeping the pitch-attitude error within TBD-degraded-tolerance in steady state.
+    data, keeping the pitch-attitude error within ±0.008727 rad (±0.5°) in steady state.
   rationale: >
     After a pitch-rate fault the aircraft must stay controllable on attitude feedback
     alone, so the loss of one sensor does not become loss of control (HAZ-01, HAZ-02).
@@ -64,15 +64,15 @@
   verification: test
   acceptance: >
     After entry into Degraded mode the closed loop is stable and the steady-state
-    pitch-attitude error is within TBD-degraded-tolerance.
+    pitch-attitude error is within ±0.008727 rad (±0.5°).
   validation: analysis — FHA HAZ-01, HAZ-02; CONOPS §1.3
   allocation: fsw
-  status: reviewed
+  status: draft
 
 - id: SYS-004
   statement: >
     In Degraded mode, the PCF shall limit the elevator command to within
-    TBD-degraded-cmd-limit of the trim deflection.
+    0.07538 rad of the trim deflection.
   rationale: >
     With reduced feedback the control law has less damping. A narrower command limit
     bounds the size of any pitch excursion (HAZ-05).
@@ -81,10 +81,10 @@
   derived: false
   verification: test
   acceptance: >
-    In Degraded mode, |δe_cmd − δe_trim| never exceeds TBD-degraded-cmd-limit.
+    In Degraded mode, |δe_cmd − δe_trim| never exceeds 0.07538 rad.
   validation: analysis — FHA HAZ-05; CONOPS §1.3
   allocation: fsw
-  status: reviewed
+  status: draft
 
 - id: SYS-005
   statement: >
@@ -109,8 +109,8 @@
 - id: SYS-006
   statement: >
     The PCF shall enter Safe mode when the elevator position differs from the elevator
-    command by more than TBD-miscompare-threshold for longer than
-    TBD-miscompare-time.
+    command by more than 0.36 rad for 3 consecutive
+    frames (0.03 s).
   rationale: >
     A jammed, runaway or mis-reporting elevator means the control law no longer has
     the authority it assumes (HAZ-04, HAZ-01). The persistence time stops normal
@@ -121,11 +121,11 @@
   verification: test
   acceptance: >
     With the elevator stuck (fault F5), Safe mode is active after the miscompare
-    persists for TBD-miscompare-time; with a healthy actuator, no miscompare is
+    persists for 3 frames; with a healthy actuator, no miscompare is
     declared.
   validation: analysis — FHA HAZ-04; FMEA FM-07, FM-08, FM-09
   allocation: fsw
-  status: reviewed
+  status: draft
 
 - id: SYS-007
   statement: >

@@ -119,7 +119,7 @@
   statement: >
     The monitor component shall confirm an elevator fault when the elevator position
     differs from the previous frame's elevator command by more than
-    TBD-miscompare-threshold, or is non-finite, for TBD-miscompare-time consecutive
+    0.36 rad, or is non-finite, for 3 consecutive
     frames.
   rationale: >
     Detects jam, runaway or bad position feedback (SYS-006). Comparing against the
@@ -230,7 +230,7 @@
   statement: >
     In Normal mode, the controller shall compute the elevator command as δe_trim minus
     a proportional-plus-integral term on the pitch-attitude error plus a damping term
-    proportional to pitch rate, with gains TBD-kp, TBD-ki and TBD-kq.
+    proportional to pitch rate, with gains 3.7307, 5.5485 and 0.22253.
   rationale: >
     PI attitude hold with rate damping (CONOPS §1.2), meeting SYS-001. Sign: positive
     δe is trailing-edge down, which pitches nose-down (CONOPS §3).
@@ -247,7 +247,7 @@
 - id: HLR-015
   statement: >
     In Degraded mode, the controller shall compute the elevator command as δe_trim
-    minus TBD-kp-degraded times the pitch-attitude error, without using pitch rate.
+    minus 0.43192 times the pitch-attitude error, without using pitch rate.
   rationale: Attitude-only proportional law after a pitch-rate fault (SYS-003).
   parents: [SYS-003]
   hazards: [HAZ-01, HAZ-02]
@@ -262,7 +262,7 @@
 - id: HLR-016
   statement: >
     In Degraded mode, the controller shall limit the elevator command to
-    δe_trim ± TBD-degraded-cmd-limit.
+    δe_trim ± 0.07538 rad.
   rationale: SYS-004.
   parents: [SYS-004]
   hazards: [HAZ-05, HAZ-02]
