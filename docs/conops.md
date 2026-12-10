@@ -4,7 +4,7 @@
 |---|---|
 | Document | CONOPS |
 | Phase | 0 |
-| Status | Rev. 2 — freshness mechanism defined (CR-001); rev. 2 self-reviewed by Claude, Ishmael review pending |
+| Status | Rev. 3 — resolved TBD values written into ASM-11, ASM-12 and §6.5–6.6; rev. 2 freshness mechanism (CR-001). Revs 2–3 self-reviewed by Claude, Ishmael review pending |
 
 This document fixes **what the system is, where it stops, what we assume about the
 world around it, and the flight condition every later analysis is linearised about**.
@@ -135,8 +135,8 @@ violated, the model in Sections 5–6 no longer holds for that case.
 | ASM-08 | Thrust acts through the centre of gravity and along the flight path. Its component normal to the flight path is neglected. | Thrust produces no pitching moment (consistent with ref. [2]). At α ≈ 3° the normal component is T·sin α ≈ 0.05 T, small compared with lift. |
 | ASM-09 | Calm air: no gusts or turbulence in the baseline. | Disturbances, if used, are explicit scenario inputs in Phase 6, never hidden in the model. |
 | ASM-10 | Each sensed quantity has a single sensor (no redundancy). | Monitoring therefore relies on validity flags, range checks, freshness and elevator command/position comparison. A slow bias on a single sensor cannot be detected this way (fault F7, residual risk). |
-| ASM-11 | The PCF runs at a fixed frame rate of `TBD-frame-rate`. | Justified in Phase 2. It must be fast compared with the short-period mode (ω_n ≈ 10.8 rad/s, Section 6.4); the margin will come from a documented rule, not a guess. |
-| ASM-12 | Elevator travel limit `TBD-elevator-limit`, actuator bandwidth `TBD-actuator-bandwidth`, sensor noise and latency `TBD-sensor-noise`, `TBD-sensor-latency`. | To be sourced or derived in Phase 3, when the actuator and sensor models are built. The travel limit must contain δe_trim = −7.69° (Section 5), with margin for control. |
+| ASM-11 | The PCF runs at a fixed frame rate of 100 Hz (T = 0.01 s). | Must be fast compared with the short-period mode (ω_n ≈ 10.8 rad/s, Section 6.4). A 5° sampling phase-lag budget needs ≥ 61.8 Hz; 100 Hz costs 3.09° ([TBD register](tbd_register.md) §2.1, decision D1, was `TBD-frame-rate`). |
+| ASM-12 | Elevator travel limit ±45°. Actuator: first-order lag with 0.008176 s ≤ τ ≤ 0.016352 s, no rate limit. Gyro noise σ = 0.13 °/s; attitude sensor noise-free. Sensor latency 0 (synchronous sampling). | Limit: source autopilot for this airframe (`controllers/autopilot.py`, same repository and commit as ref. [2]); contains δe_trim = −7.69° (Section 5). τ: design allocation to the actuator (≤ 10° lag at ω_n; lower bound from CR-003). Gyro noise: `parameters/sensor_parameters.py`, same repository and commit. No sourced attitude-sensor noise, so none is modelled (limitation). Latency: assumption. Derivations and sources in the [TBD register](tbd_register.md) (was `TBD-elevator-limit`, `TBD-actuator-bandwidth`, `TBD-sensor-noise`, `TBD-sensor-latency`). |
 | ASM-13 | Operations are limited to sparsely populated areas, with no flight over assemblies of people. This is an operational limitation enforced outside the system boundary (operator procedures and flight planning). | With this limitation, loss of the aircraft can reasonably be expected not to cause a fatality, so the FHA classifies it as Hazardous rather than Catastrophic (definitions from ref. [4] §7.1). If this limitation is removed, the FHA classification and the DAL must be reassessed. |
 
 ---
@@ -332,8 +332,10 @@ match the hand calculation above:
 - ω_n and ζ from the oscillation in α and q;
 - the steady-state α and q per unit δe.
 
-The match tolerance is `TBD-sp-match-tolerance`. It will be set in Phase 3 from the
-integration method and step size, not picked to make the test pass.
+The match tolerance is 0.5 % relative. It was set in Phase 3 from the integration
+method, step size and nonlinearity error estimates, not picked to make the test pass
+([TBD register](tbd_register.md), was `TBD-sp-match-tolerance`). Measured errors are
+in the [report](report.md) §7.3.
 
 ### 6.6 Model limitations (carried forward)
 
@@ -342,7 +344,7 @@ integration method and step size, not picked to make the test pass.
   damping by an amount we cannot quantify without data. This errs on the conservative
   side for stability margins.
 - Linear about one trim point: valid only for small deviations. Large commands (fault
-  F6) will be limited by elevator saturation (`TBD-elevator-limit`). In Phase 3 the
+  F6) will be limited by elevator saturation (±45°, ASM-12). In Phase 3 the
   plant can use the nonlinear coefficient equations, keeping this linear model as the
   reference check.
 
@@ -351,7 +353,8 @@ integration method and step size, not picked to make the test pass.
 ## 7. Open TBDs from this document
 
 > Superseded from rev. 2: the live status of every TBD is in
-> [docs/tbd_register.md](tbd_register.md). The table below is kept as the rev. 1 record.
+> [docs/tbd_register.md](tbd_register.md). All are resolved; rev. 3 writes the values
+> into ASM-11, ASM-12 and §6.5–6.6. The table below is kept as the rev. 1 record.
 
 | TBD | Needed by | How it will be justified |
 |---|---|---|
@@ -389,4 +392,5 @@ integration method and step size, not picked to make the test pass.
 |---|---|---|---|
 | 2026-12-10 | Ishmael | Approved | Phase 0 exit criterion met |
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 2: freshness = sequence counter (CR-001); §7 points to TBD register |
+| 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 3: resolved values from the TBD register written into ASM-11, ASM-12, §6.5 and §6.6. No value changed; text only |
 | 2026-12-10 | Ishmael | Approved | Rev. 1: ASM-13 (operational limitation supporting the FHA severity classification, Phase 1 decision D2) |
