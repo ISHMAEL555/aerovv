@@ -1,0 +1,1 @@
+{"name": "TP-006 F5 elevator stuck", "duration": 20.0, "seed": 9, "reference": [{"t": 5.0, "offset": 0.08727}], "fault": {"type": "elevator_stuck", "t_start": 5.0}}

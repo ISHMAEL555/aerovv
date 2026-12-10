@@ -1,0 +1,1 @@
+{"name": "TP-004 single-frame glitch", "duration": 10.0, "seed": 7, "fault": {"type": "q_value", "t_start": 5.0, "value": "nan", "t_end": 5.01}}

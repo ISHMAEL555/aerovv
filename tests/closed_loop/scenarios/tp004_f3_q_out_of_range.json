@@ -1,0 +1,1 @@
+{"name": "TP-004 F3 pitch rate out of range", "duration": 30.0, "seed": 4, "reference": [{"t": 10.0, "offset": 0.08727}], "fault": {"type": "q_value", "t_start": 5.0, "value": 5.0}}

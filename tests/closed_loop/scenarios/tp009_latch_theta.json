@@ -1,0 +1,1 @@
+{"name": "TP-009 latching: intermittent attitude fault", "duration": 15.0, "seed": 13, "fault": {"type": "theta_invalid", "t_start": 5.0, "t_end": 6.0}}
