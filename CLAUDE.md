@@ -91,6 +91,11 @@ Each requirement is one entry:
   status: draft              # draft | reviewed | verified
 ```
 
+SYS entries also carry `validation: <method> — <evidence ref>` (ARP4754B requirement
+validation: is this the right requirement?), e.g.
+`validation: analysis — FHA HAZ-02; FMEA FM-01`. SYS entries have `parents: []`; their
+upward trace is `hazards:`.
+
 Statements use exactly one "shall", are atomic, verifiable and unambiguous
 (ISO/IEC/IEEE 29148 style).
 
