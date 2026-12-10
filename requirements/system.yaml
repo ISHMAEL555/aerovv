@@ -118,24 +118,33 @@
   status: draft
 - id: SYS-006
   statement: >
-    The PCF shall enter Fallback mode when the elevator position differs from the
-    position expected from the elevator commands by more than 0.10 rad for 4
+    The PCF shall enter Fallback mode when the reported elevator position differs from
+    the position expected from the elevator commands by more than 0.10 rad for 4
     consecutive frames (0.04 s).
   rationale: >
     A jammed, runaway or mis-reporting elevator means the control law no longer has
     the authority it assumes (HAZ-04, HAZ-01). Comparing against the expected position
     (a model of a healthy actuator) instead of the raw command removes the normal
     actuator lag from the error, allowing a small threshold (CR-003; was 0.36 rad
-    against the previous command).
+    against the previous command). Fault classes covered: jam at any position,
+    runaway, and position-feedback error, each once it moves the reported position
+    more than 0.10 rad from the expected one. Not covered: a jam inside that band while
+    the commands stay near it, and a feedback error of 0.10 rad or less. Detection
+    does not recover the elevator: Fallback cannot move a jammed or runaway surface
+    (FMEA R-04). Latency bound derived in CR-008 from the 6.16 rad/s actuator
+    allocation (CR-006). The false-alarm criterion is SYS-016.
   parents: []
   hazards: [HAZ-04, HAZ-01]
   derived: false
   verification: test
   acceptance: >
-    With the elevator stuck (fault F5), Fallback mode is active once the miscompare has
-    persisted for 4 frames; with a healthy actuator anywhere in the allocated range
-    (time constant 0.008176 to 0.016352 s), no elevator fault is declared.
-  validation: analysis — FHA HAZ-04; FMEA FM-07, FM-08, FM-09
+    From steady flight, a runaway and a jam at a position more than 0.10 rad from the
+    expected position are each confirmed, with Fallback active, no later than 0.05 s
+    after onset, and a position-feedback error of more than 0.10 rad no later than
+    0.03 s after onset (TP-012). A jam at the current position (F5) or inside the band
+    is confirmed in the frame in which the miscompare has persisted for 4 frames
+    (TP-006, TP-012), and never earlier.
+  validation: analysis — FHA HAZ-04; FMEA FM-07, FM-08, FM-09, R-04; CR-008 latency derivation
   allocation: fsw
   status: draft
 
@@ -306,5 +315,32 @@
     frame; with the actuator at its slowest allocated rate, F6 (TP-007) and nominal
     steps (TP-001) declare no elevator fault.
   validation: analysis — PR-001; TBD register §2.4; FHA HAZ-01, HAZ-04
+  allocation: fsw
+  status: draft
+
+# ---------------------------------------------------------------- added by CR-008
+- id: SYS-016
+  statement: >
+    The PCF shall not declare an elevator fault while the elevator actuator performs
+    within its allocation (time constant 0.008176 to 0.016352 s, slew rate at least
+    6.16 rad/s) and the reported elevator position is correct.
+  rationale: >
+    A false elevator fault forces Fallback and removes attitude hold for no reason
+    (HAZ-01). This is the false-alarm criterion that SYS-006 used to carry in its
+    acceptance (CR-008, ER1-13). PR-001 showed it can fail when the actuator
+    assumption is wrong; CR-006 restored it with the command rate limit. Margin:
+    the largest healthy |position − expected| in AN_002 is 0.0137 rad, against the
+    0.10 rad threshold.
+  parents: []
+  hazards: [HAZ-01]
+  derived: false
+  verification: test
+  acceptance: >
+    No elevator fault is declared in any closed-loop scenario before an injected fault,
+    nor in any fault-free scenario: nominal steps, F6 saturation, both ends of the time
+    constant allocation, actuator at its slowest allocated slew rate (TP-007, TP-011,
+    TP-015). AN_002 finds the largest healthy |position − expected| at most half of the
+    0.10 rad threshold.
+  validation: analysis — FHA HAZ-01; PR-001; AN_002
   allocation: fsw
   status: draft

@@ -324,3 +324,55 @@ updated.
 **Result:** every new fault class behaves as SYS-006 and HLR-013 require. The new
 scenarios found one consequence the earlier analyses could not show (R-04) and one
 weakness in the hazard measure used by AN_001/AN_003 (finding 11).
+
+---
+
+## CR-008 — SYS-006 rewritten: actuator fault classes and detection latency; new false-alarm requirement SYS-016
+
+| Field | Content |
+|---|---|
+| Date | 2026-12-10 |
+| Raised by | External review 01: ER1-13, ER1-04 (detection part) ([register](reviews/external_review_01.md)) |
+| Reason | SYS-006 stated the monitor mechanism but not which actuator faults it covers, how fast, or which it cannot see. Its acceptance mixed detection with a false-alarm criterion (two requirements in one). CR-007 measured all of these. |
+| Change | (1) **SYS-006** keeps the mechanism (0.10 rad, 4 frames). Its rationale lists the covered fault classes (jam, runaway, position-feedback error) and the uncovered ones (jam inside the band while commands stay near it; feedback error ≤ 0.10 rad; recovery from jam or runaway, R-04). Its acceptance gives a latency bound per class. (2) **New SYS-016:** no elevator fault while the actuator performs within its allocation and the feedback is correct, the false-alarm criterion split out of SYS-006. (3) No flight-software change. |
+| Requirements affected | SYS-006 (rationale, acceptance, validation); **new SYS-016**; HLR-007, HLR-020, HLR-027 gain parent SYS-016. All `draft`. |
+
+**Latency bound** (derivation, for the SYS-006 acceptance): from steady flight, a runaway
+or a jam at a position more than 0.10 rad from the expected position moves the elevator
+at least R_act·T = 6.16 × 0.01 = 0.0616 rad per frame (CR-006 allocation), while the
+expected position stays near the steady command. The mismatch exceeds 0.10 rad by the 2nd
+frame after onset (0.123 rad), and the 4-frame persistence confirms 3 frames later:
+**≤ 0.05 s after onset.** A position-feedback error of more than 0.10 rad appears in the
+onset frame and is confirmed on the 4th frame: **0.03 s.** A jam at the current position
+or inside the band is confirmed only when the commands move the expected position more
+than 0.10 rad away; that latency depends on the commands and has no bound.
+
+**Impact analysis** (done before changing anything):
+
+| Item | Impact | Action |
+|---|---|---|
+| Hazards / FHA / FMEA | None new. SYS-016 traces to HAZ-01 (a false Fallback loses attitude hold). R-04 named in the SYS-006 rationale. | None |
+| Code | None. | None |
+| Tests | TP-012: add the latency bound (≤ 0.05 s for jam outside the band and runaway). Retag "no false alarm" tests to SYS-016: TP-007 saturation, TP-011, TP-015. | Updated |
+| Procedures | TP-006, TP-007, TP-011, TP-012, TP-015 requirement lists. | Updated |
+| Trace | **Prediction:** after adding SYS-016 but **before** retagging tests, the trace tool **fails** (exit 1) with SYS-016 unverified, because the CI gate works. After retagging: 68/68, 0 gaps. | Re-run at both points |
+| Closed loop / unit | **Prediction:** all pass unchanged (75/75, 63/63); TP-012's new latency assertions pass at the measured 0.05 s | Re-run |
+| Coverage | Unchanged. | Re-measure |
+
+**Re-verification (results):**
+
+| Check | Predicted | Result |
+|---|---|---|
+| Trace after adding SYS-016, before retagging tests | exit 1, SYS-016 unverified | **As predicted:** exit 1, `GAP C6 SYS-016 has no passing test`, 67/68. The CI gate rejects a requirement without evidence |
+| Trace after retagging (TP-007, TP-011, TP-015 → SYS-016) | 68/68 | 68/68, 0 gaps |
+| TP-012 latency assertions | pass at 0.05 s and 0.03 s | Pass: jam outside the band 0.05 s, runaway 0.05 s, feedback error 0.03 s; all at the derived bound |
+| Clean reproduce | exit 0, all pass | exit 0: ctest 63/63, closed loop 75/75, cppcheck clean, tool self-tests 7/7 |
+| Coverage | unchanged | 123/123, 30/30, 74/74, 23/23 |
+
+**Result:** SYS-006 now states the fault classes it covers and does not cover, with a
+derived latency bound per class, and the false-alarm criterion is its own requirement
+(SYS-016) with its own evidence. Note: the runaway and off-band jam measured exactly at
+the 0.05 s bound, with no margin, because the bound is the same calculation the
+simulator performs. A slower real actuator than the allocation would exceed it, which
+is why the allocation is a requirement on the actuator. SYS-006, SYS-016 and the three
+HLRs are `draft` pending Ishmael's re-review.

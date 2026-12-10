@@ -133,7 +133,7 @@
   rationale: >
     Detects jam, runaway or bad position feedback (SYS-006). A non-finite position
     cannot show agreement, so it counts as a miscompare. Values from AN_002 (CR-003).
-  parents: [SYS-006]
+  parents: [SYS-006, SYS-016]
   hazards: [HAZ-04, HAZ-01]
   derived: false
   verification: test
@@ -333,7 +333,7 @@
     removes it from the miscompare error (CR-003), and because the model is driven by
     the limited command, saturation alone never produces a miscompare (SYS-010). The
     time constant is the middle of the actuator allocation (docs/tbd_register.md).
-  parents: [SYS-010, SYS-006]
+  parents: [SYS-010, SYS-006, SYS-016]
   hazards: [HAZ-01]
   derived: false
   verification: test
@@ -444,7 +444,7 @@
     The PCF software shall output an elevator command that differs from the previous
     frame's output command by at most 0.03554 rad.
   rationale: SYS-015 (command rate limit, TBD register §2.4, CR-006).
-  parents: [SYS-015, SYS-007]
+  parents: [SYS-015, SYS-007, SYS-016]
   hazards: [HAZ-01, HAZ-04]
   derived: false
   verification: test

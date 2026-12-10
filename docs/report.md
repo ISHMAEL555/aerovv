@@ -27,7 +27,7 @@ fault monitoring, using the assurance chain as the product: hazard → requireme
 - **Safety:** 8 failure conditions (6 Hazardous, 2 Major). FDAL B under an operational
   limitation (sparsely populated areas, ASM-13). One software item at IDAL B, worked to
   DO-178C-style Level B objectives.
-- **Requirements:** 15 SYS → 27 HLR (6 derived) → 25 LLR (1 derived). Every number is
+- **Requirements:** 16 SYS → 27 HLR (6 derived) → 25 LLR (1 derived). Every number is
   sourced, derived or analysed ([TBD register](tbd_register.md) has no open items).
 - **Software:** 23 functions in `src/fsw`, every one traced to an LLR. `-Werror`,
   cppcheck clean, no dynamic memory, no exceptions.
@@ -40,7 +40,7 @@ fault monitoring, using the assurance chain as the product: hazard → requireme
     transient; the command rate limit and a false-alarm check run on every scenario);
   - 100 % statement, decision and (masking) MC/DC coverage from requirement-based tests
     only.
-- **Trace:** 67/67 requirements verified by passing tests, 0 gaps. The trace tool fails
+- **Trace:** 68/68 requirements verified by passing tests, 0 gaps. The trace tool fails
   CI on any gap, and its own tests show it detects planted gaps.
 - **Findings worth noting:**
   - a rejected first control design (30° phase margin on the real discrete loop);
@@ -173,7 +173,7 @@ Source: [SVP](plans/SVP.md).
 | Model validation of the simulator (MV_) | 7/7 |
 | Analyses justifying constants (AN_) | 3/3 |
 
-Trace matrix: **Result: PASS.** 67/67 requirements verified by passing tests; 70 requirement-based tests, 80 results read; 0 gap(s).
+Trace matrix: **Result: PASS.** 68/68 requirements verified by passing tests; 70 requirement-based tests, 80 results read; 0 gap(s).
 <!-- END GENERATED: verification -->
 
 ### 7.2 Structural coverage *(generated)*
@@ -271,6 +271,7 @@ Source: [change_log.md](change_log.md).
 | CR-005 | Freshness interface contract; counter must advance by exactly 1 | From external review 01 |
 | CR-006 | Elevator command rate limit; actuator slew-rate allocation | Fixes PR-001, found while adding the actuator rate limit asked for by external review 01 |
 | CR-007 | New fault scenarios: actuator fault classes, simultaneous faults, fallback entry, false-alarm check | Verification only; found residual risk R-04 |
+| CR-008 | SYS-006 rewritten (fault classes, latency bounds); false-alarm criterion split out as SYS-016 | From external review 01 (ER1-13) |
 
 **CR-003 in detail:**
 - **Impact analysis before editing.** It listed 8 requirements to change and 1 to add,
