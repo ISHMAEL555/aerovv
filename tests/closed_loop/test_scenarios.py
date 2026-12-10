@@ -19,6 +19,21 @@ def max_abs_error(log, t0, t1):
     return max(abs(log.theta_ref[i] - log.theta[i]) for i in log.between(t0, t1))
 
 
+def performance(log, steps):
+    """ER1-10: per step (t0, t1, label): overshoot and settling (to 0.5 deg), peak |q| and
+    control effort (peak and RMS |de_cmd - trim|). Recorded only, not judged."""
+    m = {}
+    for t0, t1, label in steps:
+        over, settle = step_overshoot_and_settling(log, t0, t1)
+        idx = list(log.between(t0, t1 - T))
+        dev = [log.de_cmd[i] - DE_TRIM for i in idx]
+        m.update({f"{label}_overshoot_deg": over, f"{label}_settling_s": settle,
+                  f"{label}_peak_q_deg_s": math.degrees(max(abs(log.q[i]) for i in idx)),
+                  f"{label}_peak_effort_rad": max(abs(d) for d in dev),
+                  f"{label}_rms_effort_rad": math.sqrt(sum(d * d for d in dev) / len(dev))})
+    return m
+
+
 def assert_mode_change(log, t_fault, new_mode, source):
     """Mode unchanged up to and including the first rejected frame; new mode from the next frame on."""
     k = log.idx(t_fault)
@@ -40,6 +55,7 @@ def test_tp001_nominal_steps(run_scenario, metrics):
     e1 = max_abs_error(log, 2.0 + 5.0, 16.0 - 0.01)
     e2 = max_abs_error(log, 16.0 + 5.0, 30.0)
     metrics.update(max_err_after_5s_up_deg=math.degrees(e1), max_err_after_5s_down_deg=math.degrees(e2))
+    metrics.update(performance(log, [(2.0, 16.0, "up"), (16.0, 30.0, "down")]))
     assert e1 <= TOL_HOLD and e2 <= TOL_HOLD
     # display shows the accepted attitude every frame, flag clear (SYS-014)
     assert all(v == 1 for v in log.disp_pitch_valid)
@@ -146,6 +162,7 @@ def test_tp007_large_command_saturates_without_fault(run_scenario, metrics):
     e_end = max_abs_error(log, 25.0, 30.0)
     metrics.update(saturated_frames=saturated, saturation_time_s=round(saturated * 0.01, 2),
                    error_after_recovery_deg=math.degrees(e_end))
+    metrics.update(performance(log, [(2.0, 15.0, "step30"), (15.0, 30.0, "back")]))
     assert saturated > 0, "scenario did not reach saturation"
     assert e_end <= TOL_HOLD
 

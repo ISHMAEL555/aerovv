@@ -225,11 +225,11 @@ Values printed by the tests in this run:
 <!-- BEGIN GENERATED: closed_loop -->
 | Test | Measured |
 |---|---|
-| `test_tp001_nominal_steps` | max_err_after_5s_down_deg = 0.01076, max_err_after_5s_up_deg = 0.004658 |
+| `test_tp001_nominal_steps` | down_overshoot_deg = 1.572, down_peak_effort_rad = 0.4984, down_peak_q_deg_s = 59.31, down_rms_effort_rad = 0.05185, down_settling_s = 2.14, max_err_after_5s_down_deg = 0.01076, max_err_after_5s_up_deg = 0.004658, up_overshoot_deg = 0.7076, up_peak_effort_rad = 0.2853, up_peak_q_deg_s = 31.12, up_rms_effort_rad = 0.02642, up_settling_s = 1.61 |
 | `test_tp002_tp003_pitch_rate_loss_degraded[tp002_f1_q_dropout-5.0]` | degraded_band_used_rad = 0.03766, steady_error_deg = 0.1493 |
 | `test_tp002_tp003_pitch_rate_loss_degraded[tp003_f2_q_stale-5.01]` | degraded_band_used_rad = 0.03766, steady_error_deg = 0.1493 |
 | `test_tp006_elevator_stuck_fallback` | detection_time_s = 0.07 |
-| `test_tp007_large_command_saturates_without_fault` | error_after_recovery_deg = 0.004132, saturated_frames = 15, saturation_time_s = 0.15 |
+| `test_tp007_large_command_saturates_without_fault` | back_overshoot_deg = 2.633, back_peak_effort_rad = 0.9197, back_peak_q_deg_s = 109.6, back_rms_effort_rad = 0.1276, back_settling_s = 2.74, error_after_recovery_deg = 0.004132, saturated_frames = 15, saturation_time_s = 0.15, step30_overshoot_deg = 2.468, step30_peak_effort_rad = 0.6511, step30_peak_q_deg_s = 88.87, step30_rms_effort_rad = 0.1274, step30_settling_s = 2.8 |
 | `test_tp008_slow_attitude_drift_not_detected` | sensor_bias_at_end_deg = 5, true_attitude_error_at_end_deg = -4.998 |
 | `test_tp011_fast_actuator_no_false_miscompare` | max_position_minus_expected_rad = 0.01338, saturated_frames = 21 |
 | `test_tp012_actuator_fault_classes[tp012_jam_at_offset]` | detection_time_s = 0.05, max_abs_alpha_rad = 0.05353, pitch_change_1s_deg = -15.79 |
