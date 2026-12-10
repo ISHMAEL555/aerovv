@@ -20,6 +20,11 @@ jobs:
       - name: Test (unit, model validation, analyses)
         run: ctest --preset default --output-junit junit.xml
 
+      - name: Closed-loop tests (pytest)
+        run: |
+          python3 -m pip install --quiet pytest
+          python3 -m pytest tests/closed_loop --junitxml=build/pytest.xml
+
       - name: Static analysis (cppcheck, src/fsw)
         run: |
           sudo apt-get install -y cppcheck
@@ -31,5 +36,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: junit
-          path: build/default/junit.xml
+          name: test-results
+          path: |
+            build/default/junit.xml
+            build/pytest.xml
+            build/closed_loop/
