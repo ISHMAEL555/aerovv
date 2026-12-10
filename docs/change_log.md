@@ -269,3 +269,58 @@ Costs: jam detection 0.04 → 0.07 s; Fallback reaches trim up to 0.44 s after e
 actuator allocation rests on a no-load servo rating (limitation). SYS-007, SYS-015,
 HLR-027, LLR-022 and LLR-025 are `draft` pending Ishmael's re-review. PR-001 is GitHub issue
 [ISHMAEL555/aerovv#1](https://github.com/ISHMAEL555/aerovv/issues/1).
+
+---
+
+## CR-007 — New fault scenarios: actuator fault classes, simultaneous faults, fallback entry, false-alarm check
+
+| Field | Content |
+|---|---|
+| Date | 2026-12-10 |
+| Raised by | External review 01: ER1-19, ER1-21, ER1-22, ER1-04 (false-alarm part) ([register](reviews/external_review_01.md)) |
+| Reason | Closed-loop verification covered one actuator fault (a jam at the current position) and one fault at a time. Fallback entry was shown only from a steady 5° climb. Absence of false alarms was checked only per scenario. |
+| Change | Verification only; **no flight-software or requirement change.** Simulator (test equipment): three new fault types, `elevator_jam_at` (actuator drives to a given position and jams there), `elevator_runaway` (actuator ignores the command and drives to a stop), `elevator_feedback_bias` (reported position offset; elevator healthy); and several faults per scenario (`"faults": [...]`). New procedures TP-012..TP-015 with 10 scenarios and a false-alarm check run on every scenario. |
+| Requirements affected | None changed. New verification evidence for SYS-005, 006, 007, 008, 010, 012, 015 and HLR-010, 011, 013, 017, 027. |
+
+**Predictions** (written before building or running anything):
+
+| Scenario | Prediction |
+|---|---|
+| TP-012a: jam at trim + 0.20 rad, from steady hold at 5.00 s | Elevator reaches the jam position in about 4 frames at 6.16 rad/s. The miscompare first exceeds 0.10 rad at about 5.02 s; Fallback, source elevator, at about **5.05 s** (±1 frame) |
+| TP-012b: jam at trim + 0.05 rad (inside the 0.10 rad band) | **Not detected at onset.** The aircraft pitches down, the controller commands nose-up, and the command moves away from the jam. Expected to be detected **later, within 5 s**. Uncertain: this is the case the threshold cannot see directly |
+| TP-012c: runaway to the +45° stop at 5.00 s | Detected like TP-012a, about **5.05 s**. Fallback **cannot recover** a runaway: the elevator stays at the stop, and \|α\| is expected to reach α₀ = 0.47 rad within about 2 s. The test checks detection and annunciation and records the time to hazard |
+| TP-012d: position-feedback bias +0.20 rad at 5.00 s (elevator healthy) | The mismatch exceeds 0.10 rad from the first frame: Fallback, source elevator, at exactly **5.03 s**. A nuisance Fallback, as FMEA FM-09 states (the monitor cannot tell which side failed) |
+| TP-013a: pitch-rate dropout and attitude invalid, both at 5.00 s | Fallback at 5.01 s, source **pitch attitude** (priority over pitch rate) |
+| TP-013b: feedback bias from 4.98 s and pitch-rate dropout at 5.00 s (both confirmed at 5.01 s) | Fallback at 5.01 s, source **elevator** (priority over pitch rate) |
+| TP-013c: pitch-rate dropout at 5.00 s, attitude invalid at 8.00 s | Degraded at 5.01 s (source pitch rate), then Fallback at 8.01 s (source pitch attitude) |
+| TP-013d: attitude invalid at 5.00 s, pitch-rate dropout at 8.00 s | Fallback at 5.01 s, source pitch attitude, **unchanged** after 8.00 s (latched) |
+| TP-014: attitude invalid at 2.05 s, during the ±5° step transient (high pitch rate, command off trim) | Fallback at 2.06 s. The command ramps to trim by at most 0.03554 rad per frame, then equals trim exactly. \|α\| stays below α₀ for the 10 s after entry |
+| TP-015: false-alarm check on all 25 scenarios | Before the first injected fault (or for the whole run when there is none), the mode stays Normal and the source None in every scenario |
+| Existing tests | 30/30 still pass. The SYS-015 rate check is extended to the 10 new scenarios and passes; for runaway and jam the elevator moves at the actuator's rate limit, which the check allows |
+| Unit tests, coverage | Unchanged (no flight-software change): 63/63 ctest; coverage 123/123, 30/30, 74/74, 23/23 |
+| Trace | 67/67, 0 gaps; more closed-loop tests per requirement |
+
+**Re-verification (results)**, from `rm -rf build && ./tools/reproduce.sh` (exit 0):
+
+| Scenario | Predicted | Result |
+|---|---|---|
+| TP-012a jam at trim + 0.20 rad | about 5.05 s | **As predicted:** 0.05 s. Pitch change −15.8° in the first second; the elevator stays jammed |
+| TP-012b jam inside the band | not at onset; within 5 s | **Within the prediction, sooner than expected:** 0.16 s, because the controller commands away from the jam as the aircraft pitches down |
+| TP-012c runaway | detected at about 5.05 s; \|α\| reaches 0.47 rad within about 2 s | **Detection as predicted** (0.05 s). **Hazard prediction wrong:** \|α\| peaks at 0.27 rad, never reaching the stall criterion, but the aircraft pitches down **68° in the first second**. The hazard is a dive, and the α-based measure misses it (finding 11). The test now records pitch change instead of time to α₀ |
+| TP-012d feedback bias | Fallback at exactly 5.03 s | **As predicted** |
+| TP-013a–d | prioritised sources; latched | **As predicted**, all four exactly |
+| TP-014 | Fallback on the 2nd frame; ramp, then trim exactly; \|α\| < 0.47 rad | **As predicted**, after a **test-design correction:** the first timing (fault at 2.05 s) entered Fallback at only 8 °/s, which is not "high pitch rate". Re-timed from TP-001: entry at the 31 °/s peak (+5° step), trim in 4 frames, \|α\| ≤ 0.105 rad; entry 0.249 rad off trim (−5° step), trim in 7 frames (finding 12) |
+| TP-015 | no false alarm in any of 25 scenarios | **As predicted:** 25/25 |
+| Existing tests and SYS-015 rate check | pass | 75/75 closed-loop cases (was 30) |
+| Unit tests, coverage | unchanged | 63/63 ctest; 123/123, 30/30, 74/74, 23/23 |
+| Trace | 67/67, 0 gaps | 67/67, 0 gaps; 17 closed-loop test functions, 80 results read |
+
+**Safety analysis impact (from the results):** new FMEA residual risk **R-04**: a jam away
+from trim or a runaway is detected but cannot be recovered by the PCF, because Fallback
+cannot move the elevator. Mitigation belongs outside the boundary (servo power cut-off,
+clutch, redundant surface, pilot procedure). FMEA rev. 5; report §3, §7, §9 and §10
+updated.
+
+**Result:** every new fault class behaves as SYS-006 and HLR-013 require. The new
+scenarios found one consequence the earlier analyses could not show (R-04) and one
+weakness in the hazard measure used by AN_001/AN_003 (finding 11).

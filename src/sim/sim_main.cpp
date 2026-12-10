@@ -11,8 +11,10 @@
 //     "actuator_rate": 6.159986,                 // optional, rad/s slew limit (>= allocation, CR-006)
 //     "reference": [{"t": 2.0, "offset": 0.08727}],  // theta_ref = theta_trim + offset (rad) from t
 //     "fault": {"type": "q_dropout", "t_start": 5.0, "value": 0.0, "t_end": 6.0}  // optional; t_end optional
+//     "faults": [{...}, {...}]                   // optional, several faults (CR-007); same fields
 //   }
-// Fault types: q_dropout, q_stale, q_value, theta_invalid, elevator_stuck, theta_drift.
+// Fault types: q_dropout, q_stale, q_value, theta_invalid, elevator_stuck, theta_drift,
+// elevator_jam_at, elevator_runaway, elevator_feedback_bias (CR-007).
 // "value" and reference "offset" may be a number or "nan", "inf", "-inf".
 //
 // Each 0.01 s frame: sample sensors -> inject faults -> PCF step -> log -> integrate plant.
@@ -58,10 +60,8 @@ double parse_value(const nlohmann::json& v) {
     return v.get<double>();
 }
 
-FaultConfig parse_fault(const nlohmann::json& j) {
+FaultConfig parse_one_fault(const nlohmann::json& f) {
     constexpr double kNever = std::numeric_limits<double>::infinity();
-    if (!j.contains("fault")) return FaultConfig{FaultType::None, 0.0, 0.0, kNever};
-    const auto& f = j["fault"];
     const std::string type = f["type"].get<std::string>();
     FaultType t = FaultType::None;
     if (type == "q_dropout") t = FaultType::QDropout;
@@ -70,9 +70,22 @@ FaultConfig parse_fault(const nlohmann::json& j) {
     else if (type == "theta_invalid") t = FaultType::ThetaInvalid;
     else if (type == "elevator_stuck") t = FaultType::ElevatorStuck;
     else if (type == "theta_drift") t = FaultType::ThetaDrift;
+    else if (type == "elevator_jam_at") t = FaultType::ElevatorJamAt;
+    else if (type == "elevator_runaway") t = FaultType::ElevatorRunaway;
+    else if (type == "elevator_feedback_bias") t = FaultType::ElevatorFeedbackBias;
     else throw std::runtime_error("unknown fault type: " + type);
     return FaultConfig{t, f["t_start"].get<double>(), f.contains("value") ? parse_value(f["value"]) : 0.0,
                        f.contains("t_end") ? f["t_end"].get<double>() : kNever};
+}
+
+// All faults of a scenario: "fault" (one) and/or "faults" (a list).
+std::vector<FaultInjector> parse_faults(const nlohmann::json& j) {
+    std::vector<FaultInjector> out;
+    if (j.contains("fault")) out.emplace_back(parse_one_fault(j["fault"]));
+    if (j.contains("faults")) {
+        for (const auto& f : j["faults"]) out.emplace_back(parse_one_fault(f));
+    }
+    return out;
 }
 
 double reference_at(double t, double theta_trim, const std::vector<RefStep>& steps) {
@@ -113,7 +126,7 @@ int main(int argc, char** argv) {
     if (j.contains("reference")) {
         for (const auto& r : j["reference"]) steps.push_back({r["t"].get<double>(), parse_value(r["offset"])});
     }
-    FaultInjector faults(parse_fault(j));
+    std::vector<FaultInjector> faults = parse_faults(j);
     Gyro gyro(j.value("seed", 1U));
     AttitudeSensor attitude;
     Pcf pcf;
@@ -131,12 +144,20 @@ int main(int argc, char** argv) {
         const double t = static_cast<double>(k) * aerovv::fsw::cfg::kFramePeriod;
         SensorReading q = gyro.sample(s.plant.q);
         SensorReading theta = attitude.sample(s.plant.theta);
-        faults.apply(t, q, theta);
+        double de_reported = s.de;
+        bool stuck = false;
+        for (FaultInjector& f : faults) {
+            f.apply(t, q, theta);
+            de_reported = f.reported_position(t, de_reported);
+            stuck = stuck || f.elevator_stuck(t);
+        }
         const double ref = reference_at(t, trim.alpha, steps);
-        const FswInputs in{ref, to_fsw(theta), to_fsw(q), s.de};
+        const FswInputs in{ref, to_fsw(theta), to_fsw(q), de_reported};
         const FswOutputs o = pcf.step(in);
         write_row(out, t, ref, s, in, o);
-        integrate(s, o.de_cmd, faults.elevator_stuck(t), aerovv::fsw::cfg::kFramePeriod, tau, rate_max);
+        double target = o.de_cmd;
+        for (const FaultInjector& f : faults) target = f.actuator_target(t, target);
+        integrate(s, target, stuck, aerovv::fsw::cfg::kFramePeriod, tau, rate_max);
     }
     return 0;
 }

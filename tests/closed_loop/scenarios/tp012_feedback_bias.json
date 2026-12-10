@@ -1,0 +1,1 @@
+{"name": "TP-012d position feedback bias +0.20 rad, elevator healthy", "duration": 10.0, "seed": 27, "fault": {"type": "elevator_feedback_bias", "t_start": 5.0, "value": 0.20}}

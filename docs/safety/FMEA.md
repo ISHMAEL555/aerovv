@@ -4,7 +4,7 @@
 |---|---|
 | Document | FMEA (short) |
 | Phase | 1 |
-| Status | Rev. 4 — counter progression check (CR-005). Rev. 3 — Safe mode renamed Fallback (CR-004); rev. 2 expected-position monitor (CR-003). Self-reviewed by Claude, Ishmael review pending |
+| Status | Rev. 5 — residual risk R-04 and TP-012/013 coverage (CR-007). Rev. 4 — counter progression check (CR-005). Rev. 3 — Safe mode renamed Fallback (CR-004); rev. 2 expected-position monitor (CR-003). Self-reviewed by Claude, Ishmael review pending |
 | Scope | Equipment at the PCF boundary ([CONOPS](../conops.md) §2): pitch-rate gyro, attitude sensor, elevator actuator, elevator position feedback, GCS link |
 
 The [FHA](FHA.md) works **top-down**, from functions to failure conditions. This FMEA
@@ -36,8 +36,8 @@ scenarios in CLAUDE.md.
 | FM-04 | Pitch-rate gyro | In-range bias or scale error | Rate slightly wrong but plausible | Damping changed; small attitude offset in Normal mode | HAZ-02 | **Not detectable** with a single gyro (ASM-10) | None. Residual risk R-02 (§2) | — |
 | FM-05 | Attitude sensor | Validity false, out-of-range, NaN/inf, or stale | No usable pitch attitude | Attitude loop acts on bad data; misleading display | HAZ-03, HAZ-06 | Validity, range, finiteness and freshness checks | Fallback; pitch removed from display, failure flag shown | F4 |
 | FM-06 | Attitude sensor | Slow drift (bias growing over time) | Attitude plausible but wrong | Aircraft held at a wrong attitude; display misleading | HAZ-03, HAZ-06 | **Not detectable** with a single sensor (ASM-10) | None. Residual risk R-01 (§2) | F7 |
-| FM-07 | Elevator actuator | Jam (stuck at a position) | Elevator does not move | Loss of pitch control, crew unaware | HAZ-04, HAZ-01 | Position vs expected-position miscompare (CR-003). A jam is detected once the commands would have moved a healthy actuator more than 0.10 rad away from it | Fallback; fault annunciated | F5 |
-| FM-08 | Elevator actuator | Runaway or hardover | Elevator moves without or against command | Large pitch excursion | HAZ-04, HAZ-05 | Position vs expected-position miscompare (same monitor as FM-07) | Fallback; fault annunciated | Covered by the F5 monitor; no separate scenario |
+| FM-07 | Elevator actuator | Jam (stuck at a position) | Elevator does not move | Loss of pitch control, crew unaware | HAZ-04, HAZ-01 | Position vs expected-position miscompare (CR-003). A jam is detected once the commands would have moved a healthy actuator more than 0.10 rad away from it | Fallback; fault annunciated. The elevator stays jammed (R-04) | F5; TP-012 (CR-007) |
+| FM-08 | Elevator actuator | Runaway or hardover | Elevator moves without or against command | Large pitch excursion | HAZ-04, HAZ-05 | Position vs expected-position miscompare (same monitor as FM-07) | Fallback; fault annunciated. The runaway continues (R-04) | TP-012 runaway (CR-007) |
 | FM-09 | Elevator position feedback | Erroneous or failed position signal | Position disagrees with the real elevator | Either a false miscompare (nuisance Fallback) or a masked real jam | HAZ-04, HAZ-01 | Miscompare detects the **disagreement** but cannot tell which side failed | Fallback (conservative) | — |
 | FM-10 | GCS link (outside the boundary) | Link loss or frozen display data at the GCS | Display stops updating | Crew sees stale attitude and mode | HAZ-06, HAZ-08 | **Not detectable by the PCF.** The PCF only produces display data | Out of scope; link monitoring belongs to the GCS / link function | — |
 
@@ -56,8 +56,10 @@ Fallback mode.
 | R-01 | Slow attitude-sensor drift (FM-06, fault F7) | Every sample is valid, in range and fresh. With one sensor there is nothing to compare against | HAZ-03 and HAZ-06 remain possible without annunciation | A second, dissimilar attitude source and a cross-comparison monitor; or comparing integrated pitch rate against attitude (catches drift only while the gyro is healthy) |
 | R-03 | Gyro value stuck with a live sequence counter (FM-02b) | Freshness is judged by the counter, not the value (decision D2). A frozen-value check would need sensor-noise data and risks false alarms in calm air | As FM-02a, unannunciated | A frozen-value check once noise data is available; or an attitude-rate consistency check (as R-02) |
 | R-02 | Gyro bias or scale error (FM-04) | Plausible, in-range data | Changed damping, small attitude offset | Redundant gyro; or an attitude-rate consistency check |
+| R-04 | Elevator jam away from trim or runaway (FM-07, FM-08): **detected but not recoverable by the PCF** | Detection works (TP-012: 0.05 s). But the Fallback command cannot move a jammed or runaway elevator, so detection only annunciates | Runaway to the stop: pitch −68° within 1 s of onset (TP-012); jam 0.20 rad off trim: −16° within 1 s. α stays below the 0.47 rad stall criterion, so the hazard is a dive, not a stall | Actuator-level mitigation outside the boundary: servo power cut-off, a clutch, or a redundant surface; remote-pilot procedure (CONOPS §1.3) |
 
-These residual risks are **accepted and recorded**, not hidden. F7 is still simulated in
+R-01..R-03 are failures the PCF cannot detect; R-04 is one it detects but cannot
+mitigate (added by CR-007, from the TP-012 results). These residual risks are **accepted and recorded**, not hidden. F7 is still simulated in
 Phase 6 to show the effect, and the result is documented as "not detectable".
 
 ---
@@ -73,8 +75,11 @@ Phase 6 to show the effect, and the result is documented as "not detectable".
 | F5 | FM-07 (FM-08 shares the monitor) | Fallback |
 | F6 | Operating condition (§1 note) | No fault; limits respected |
 | F7 | FM-06 → R-01 | Not detectable; residual risk recorded |
+| TP-012 jam at an arbitrary position, runaway (CR-007) | FM-07, FM-08 → R-04 | Fallback; elevator not recoverable |
+| TP-012 feedback bias (CR-007) | FM-09 | Fallback (nuisance; source cannot be isolated) |
+| TP-013 simultaneous faults (CR-007) | FM-01 + FM-05; FM-01 + FM-09 | Prioritised mode and source |
 
-All seven scenarios are traced. Every row with PCF detection maps to at least one
+All seven scenarios, and the CR-007 additions, are traced. Every row with PCF detection maps to at least one
 system requirement in `requirements/system.yaml`.
 
 ---
@@ -88,3 +93,4 @@ system requirement in `requirements/system.yaml`.
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 2: expected-position miscompare (CR-003) |
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 3: Safe mode renamed Fallback (CR-004) |
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 4: FM-02a detection, counter progression (CR-005) |
+| 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 5: R-04, jam/runaway detected but not recoverable; coverage of TP-012/013 (CR-007) |

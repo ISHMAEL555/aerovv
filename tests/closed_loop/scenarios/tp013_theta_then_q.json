@@ -1,0 +1,1 @@
+{"name": "TP-013d attitude invalid, then pitch-rate dropout", "duration": 15.0, "seed": 31, "faults": [{"type": "theta_invalid", "t_start": 5.0}, {"type": "q_dropout", "t_start": 8.0}]}
