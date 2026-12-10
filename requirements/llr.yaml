@@ -143,8 +143,8 @@
 
 - id: LLR-010
   statement: >
-    miscompare_frame(de_pos, de_cmd_prev) shall return true if de_pos is not finite or
-    |de_pos − de_cmd_prev| > MISCOMPARE_THRESHOLD (0.36 rad).
+    miscompare_frame(de_pos, de_expected) shall return true if de_pos is not finite
+    or |de_pos − de_expected| > MISCOMPARE_THRESHOLD (0.10 rad).
   rationale: HLR-007, HLR-020.
   parents: [HLR-007, HLR-020]
   hazards: []
@@ -159,15 +159,13 @@
 - id: LLR-011
   statement: >
     The elevator monitor shall evaluate persistence_update with bad set to
-    miscompare_frame(de_pos, de_cmd_prev) and n = MISCOMPARE_FRAMES
-    (3) once per frame.
+    miscompare_frame(de_pos, de_expected) and n = MISCOMPARE_FRAMES (4) once per frame.
   rationale: HLR-007.
   parents: [HLR-007]
   hazards: []
   derived: false
   verification: test
-  acceptance: >
-    A miscompare lasting MISCOMPARE_FRAMES frames confirms; one frame fewer does not.
+  acceptance: A miscompare lasting 4 frames confirms; 3 frames do not.
   allocation: fsw/pcf::step
   status: draft
 
@@ -327,10 +325,11 @@
 
 - id: LLR-022
   statement: >
-    step shall, in this order: validate the inputs and update the held values;
-    update the three persistence monitors; compute the new mode and fault source;
-    compute the elevator command for the new mode; build the display output; and store
-    the elevator command as de_cmd_prev.
+    step shall, in this order: validate the inputs and update the held values; update
+    the expected elevator position from de_cmd_prev; update the three persistence
+    monitors; compute the new mode and fault source; compute the elevator command for
+    the new mode; build the display output; and store the elevator command as
+    de_cmd_prev.
   rationale: >
     HLR-026, HLR-020. Same-frame reaction: the command and the display use the mode
     computed in this frame.
@@ -349,7 +348,8 @@
   statement: >
     reset shall set mode Normal, fault source None, I = 0, all persistence counts 0,
     both freshness states to "no counter recorded", held q = 0, held θ = THETA_TRIM,
-    held reference = THETA_TRIM, de_cmd_prev = DE_TRIM and the θ fault latch clear.
+    held reference = THETA_TRIM, de_cmd_prev = DE_TRIM, de_expected = DE_TRIM and the
+    θ fault latch clear.
   rationale: >
     HLR-003, HLR-004, HLR-008. de_cmd_prev = DE_TRIM is derived: the actuator is
     assumed to start at trim, so the first frame's miscompare check is meaningful.
@@ -359,4 +359,25 @@
   verification: test
   acceptance: After reset every listed item has the stated value, including after a previous fault.
   allocation: fsw/pcf::reset
+  status: draft
+
+# ---------------------------------------------------------------- added by CR-003
+- id: LLR-024
+  statement: >
+    expected_position_update(de_expected, de_cmd_prev) shall return
+    de_expected + ACTUATOR_MODEL_GAIN·(de_cmd_prev − de_expected), with
+    ACTUATOR_MODEL_GAIN = 0.55754.
+  rationale: >
+    Exact discrete first-order lag with zero-order-hold input:
+    gain = 1 − exp(−T / 0.012264 s), the middle of the actuator allocation (HLR-020,
+    CR-003).
+  parents: [HLR-020]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: >
+    From de_expected = 0 and a constant command c, successive values follow
+    c·(1 − 0.44246^k); a command equal to de_expected leaves it unchanged; large
+    commands (±DE_MAX) and repeated updates stay finite and converge to the command.
+  allocation: fsw/monitor::expected_position_update
   status: draft
