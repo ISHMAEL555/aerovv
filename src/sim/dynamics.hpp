@@ -1,6 +1,7 @@
 // Combined plant + actuator integration (test equipment).
 #pragma once
 
+#include "actuator.hpp"
 #include "plant.hpp"
 
 namespace aerovv::sim {
@@ -15,7 +16,9 @@ struct SimState {
 constexpr double kSubstep = 0.001;  // s
 
 // Advance the state by duration dt (a multiple of kSubstep) with the elevator
-// command held constant (zero-order hold from the flight software).
-void integrate(SimState& s, double de_cmd, bool stuck, double dt, double tau);
+// command held constant (zero-order hold from the flight software). tau and rate_max
+// are the actuator time constant and slew-rate limit (actuator.hpp).
+void integrate(SimState& s, double de_cmd, bool stuck, double dt, double tau,
+               double rate_max = kActuatorRateMin);
 
 }  // namespace aerovv::sim

@@ -2,6 +2,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <limits>
 
 #include "config.hpp"
@@ -117,6 +118,33 @@ TEST(Controller, TC_034_Robustness_compute_command_limited_in_every_mode) {
     double integral = 0.0;
     EXPECT_EQ(compute_command(Mode::Normal, 1.5, -1.5, 4.0, integral), -cfg::kDeMax);
     EXPECT_EQ(compute_command(Mode::Fallback, 1.5, -1.5, 4.0, integral), cfg::kDeTrim);
+}
+
+// Verifies: LLR-025
+TEST(Controller, TC_051_Normal_rate_limit_passes_small_changes) {
+    EXPECT_EQ(rate_limit(-0.10, -0.1343), -0.10);                 // change 0.0343 < limit
+    EXPECT_EQ(rate_limit(-0.1343, -0.1343), -0.1343);             // no change
+    EXPECT_EQ(rate_limit(0.2, 0.2 + 0.03), 0.2);                  // small decrease
+    EXPECT_EQ(rate_limit(0.5, 0.4), 0.4 + cfg::kCmdRateStep);     // larger increase is limited
+}
+
+// Verifies: LLR-025
+TEST(Controller, TC_052_Robustness_rate_limit_boundaries_and_full_reversal) {
+    const double s = cfg::kCmdRateStep;
+    EXPECT_EQ(rate_limit(0.1 + s, 0.1), 0.1 + s);                 // exactly +limit: unchanged
+    EXPECT_EQ(rate_limit(0.1 - s, 0.1), 0.1 - s);                 // exactly -limit: unchanged
+    EXPECT_EQ(rate_limit(std::nextafter(0.1 + s, 1.0), 0.1), 0.1 + s);  // just beyond
+    EXPECT_EQ(rate_limit(-cfg::kDeMax, cfg::kDeMax), cfg::kDeMax - s);
+    double u = -cfg::kDeMax;
+    int steps = 0;
+    while (u < cfg::kDeMax) {                                     // full-range reversal
+        const double next = rate_limit(cfg::kDeMax, u);
+        EXPECT_LE(next - u, s + 1e-15);
+        EXPECT_LE(next, cfg::kDeMax);                             // no overshoot
+        u = next;
+        ++steps;
+    }
+    EXPECT_EQ(steps, 45);
 }
 
 // Verifies: LLR-019

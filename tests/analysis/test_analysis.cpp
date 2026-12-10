@@ -73,7 +73,9 @@ RunResult run_unmonitored(FaultType fault, double step_sign, double duration, do
             && r.t_detect == kInf) {
             r.t_detect = t;
         }
-        const double cmd = fsw::compute_command(fsw::Mode::Normal, ref, th_held, q_held, integral);
+        // Same command path as Pcf::step: law, then the command rate limit (CR-006).
+        const double cmd = fsw::rate_limit(fsw::compute_command(fsw::Mode::Normal, ref, th_held, q_held, integral),
+                                           cmd_prev);
         if (t >= kFaultTime && std::fabs(s.plant.alpha) >= kAlpha0 && r.t_hazard == kInf) {
             r.t_hazard = t - kFaultTime;
         }
@@ -103,13 +105,14 @@ TEST(Analysis, AN_001_sensor_fault_time_budget) {
 }
 
 // Largest run of consecutive frames with |position - expected| > threshold for a healthy
-// actuator (time constant tau) after a full-range command step -45 -> +45 deg.
+// actuator (time constant tau) after a full-range command reversal -45 -> +45 deg, ramped by
+// the FSW command rate limit as Pcf::step would (CR-006).
 int full_step_frames_over(double tau) {
     SimState s{PlantState{0.0, 0.0, 0.0}, -cfg::kDeMax};
     double de_exp = -cfg::kDeMax, cmd_prev = -cfg::kDeMax;
     int run = 0, worst = 0;
     for (int k = 0; k < 100; ++k) {
-        const double cmd = (k == 0) ? -cfg::kDeMax : cfg::kDeMax;
+        const double cmd = fsw::rate_limit((k == 0) ? -cfg::kDeMax : cfg::kDeMax, cmd_prev);
         de_exp = fsw::expected_position_update(de_exp, cmd_prev);
         run = (std::fabs(s.de - de_exp) > cfg::kMiscompareThreshold) ? run + 1 : 0;
         worst = std::max(worst, run);

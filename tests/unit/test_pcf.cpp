@@ -5,6 +5,7 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <cmath>
 #include <limits>
 
 #include "config.hpp"
@@ -176,3 +177,31 @@ TEST(Pcf, TC_050_Robustness_counter_skip_rides_through_out_of_order_confirms) {
     EXPECT_EQ(o.display.mode, Mode::Fallback);
     EXPECT_EQ(o.display.fault_source, FaultSource::PitchAttitude);
 }
+
+// Verifies: LLR-022, LLR-025
+TEST(Pcf, TC_053_Robustness_command_ramps_after_large_error_and_into_fallback) {
+    Pcf pcf;
+    double prev = cfg::kDeTrim;
+    std::uint32_t k = 1U;
+    for (; k <= 20U; ++k) {                                       // large error: law far from trim
+        const FswInputs in{0.3, {cfg::kThetaTrim, true, k}, {0.0, true, k}, pcf.state().de_cmd_prev};
+        const FswOutputs o = pcf.step(in);
+        EXPECT_LE(std::fabs(o.de_cmd - prev), cfg::kCmdRateStep + 1e-15);
+        prev = o.de_cmd;
+    }
+    ASSERT_GT(std::fabs(prev - cfg::kDeTrim), 5.0 * cfg::kCmdRateStep);  // moved well away from trim
+    bool reached_trim = false;
+    for (; k <= 60U; ++k) {                                       // attitude invalid: Fallback
+        const FswInputs in{0.3, {cfg::kThetaTrim, false, k}, {0.0, true, k}, pcf.state().de_cmd_prev};
+        const FswOutputs o = pcf.step(in);
+        EXPECT_LE(std::fabs(o.de_cmd - prev), cfg::kCmdRateStep + 1e-15);
+        if (reached_trim) {
+            EXPECT_EQ(o.de_cmd, cfg::kDeTrim);                    // holds trim exactly once reached
+        }
+        reached_trim = reached_trim || (o.de_cmd == cfg::kDeTrim);
+        prev = o.de_cmd;
+    }
+    EXPECT_EQ(pcf.state().mode, Mode::Fallback);
+    EXPECT_TRUE(reached_trim);
+}
+

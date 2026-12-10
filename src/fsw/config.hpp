@@ -18,6 +18,12 @@ constexpr double kDeTrim = -0.1343;      // rad
 // Elevator command limit, rad (+-45 deg). SYS-009, HLR-018; TBD register (source autopilot).
 constexpr double kDeMax = 0.7854;
 
+// Largest change of the elevator command between consecutive frames, rad (3.554 rad/s).
+// SYS-015, HLR-027, LLR-025; TBD register §2.4 (CR-006): a first-order actuator at either
+// end of the tau allocation, following a command that changes by this much every frame,
+// never needs more than the allocated slew rate of 6.16 rad/s.
+constexpr double kCmdRateStep = 0.03554;
+
 // Pitch-rate full scale, rad/s (250 deg/s). SYS-002, LLR-002; TBD register (MPU-6000 §6.1).
 constexpr double kQFullScale = 4.3633;
 

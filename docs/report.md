@@ -27,24 +27,28 @@ fault monitoring, using the assurance chain as the product: hazard → requireme
 - **Safety:** 8 failure conditions (6 Hazardous, 2 Major). FDAL B under an operational
   limitation (sparsely populated areas, ASM-13). One software item at IDAL B, worked to
   DO-178C-style Level B objectives.
-- **Requirements:** 14 SYS → 26 HLR (6 derived) → 24 LLR (1 derived). Every number is
+- **Requirements:** 15 SYS → 27 HLR (6 derived) → 25 LLR (1 derived). Every number is
   sourced, derived or analysed ([TBD register](tbd_register.md) has no open items).
-- **Software:** 22 functions in `src/fsw`, every one traced to an LLR. `-Werror`,
+- **Software:** 23 functions in `src/fsw`, every one traced to an LLR. `-Werror`,
   cppcheck clean, no dynamic memory, no exceptions.
 - **Verification:**
-  - 50 requirement-based unit and integration tests, with a normal and a robustness
+  - 53 requirement-based unit and integration tests, with a normal and a robustness
     test for every LLR;
-  - 15 closed-loop cases across 11 test procedures (faults F1–F7, latching, invalid
-    reference, actuator allocation edge);
+  - 30 closed-loop cases across 11 test procedures (faults F1–F7, latching, invalid
+    reference, actuator allocation edge, and the command rate limit checked on every
+    scenario);
   - 100 % statement, decision and (masking) MC/DC coverage from requirement-based tests
     only.
-- **Trace:** 64/64 requirements verified by passing tests, 0 gaps. The trace tool fails
+- **Trace:** 67/67 requirements verified by passing tests, 0 gaps. The trace tool fails
   CI on any gap, and its own tests show it detects planted gaps.
 - **Findings worth noting:**
   - a rejected first control design (30° phase margin on the real discrete loop);
   - a monitor weakness found by analysis and fixed through change control (CR-003:
     20.6° → 5.7° threshold);
   - two test-design errors caught and fixed without touching product code;
+  - one design defect found when a realistic actuator slew limit was added (PR-001):
+    the elevator monitor declared a healthy actuator failed. Fixed by CR-006 (FSW
+    command rate limit);
   - one residual risk (slow attitude drift, F7) quantified: a 5° unannunciated attitude
     error.
 
@@ -133,6 +137,9 @@ loop, which turned out to be only 30° on the real loop.
   display change in the same frame.
 - After CR-003, the elevator miscompare compares the measured position with a
   first-order model of a healthy actuator: 0.10 rad threshold, 4 frames.
+- After CR-006, the command may change by at most 0.03554 rad per frame, so an actuator
+  at its slowest allocated slew rate (6.16 rad/s, reference servo) never rate-limits
+  and stays close to that model.
 
 ## 6. Verification approach
 
@@ -140,7 +147,7 @@ Source: [SVP](plans/SVP.md).
 
 | Level | What | Expected results from |
 |---|---|---|
-| Unit / integration | Each LLR, normal + robustness (TC_001..050) | LLR text |
+| Unit / integration | Each LLR, normal + robustness (TC_001..053) | LLR text |
 | Closed loop | HLR / SYS, written procedures TP-001..011, unmodified FSW in the sim | SYS/HLR acceptance criteria |
 | Model validation | Simulator vs hand calculation (MV_001..007) | CONOPS §5–6 |
 | Analysis | Constants and time budgets (AN_001..003) | TBD register, control design |
@@ -155,12 +162,12 @@ Source: [SVP](plans/SVP.md).
 <!-- BEGIN GENERATED: verification -->
 | Evidence | Passed / run |
 |---|---|
-| Unit and integration tests, requirement-based (TC_) | 50/50 |
-| Closed-loop test cases (pytest, TP-001..TP-011) | 15/15 |
+| Unit and integration tests, requirement-based (TC_) | 53/53 |
+| Closed-loop test cases (pytest, TP-001..TP-011) | 30/30 |
 | Model validation of the simulator (MV_) | 7/7 |
 | Analyses justifying constants (AN_) | 3/3 |
 
-Trace matrix: **Result: PASS.** 64/64 requirements verified by passing tests; 61 requirement-based tests, 71 results read; 0 gap(s).
+Trace matrix: **Result: PASS.** 67/67 requirements verified by passing tests; 65 requirement-based tests, 75 results read; 0 gap(s).
 <!-- END GENERATED: verification -->
 
 ### 7.2 Structural coverage *(generated)*
@@ -168,10 +175,10 @@ Trace matrix: **Result: PASS.** 64/64 requirements verified by passing tests; 61
 <!-- BEGIN GENERATED: coverage -->
 | Metric (src/fsw, TC_ tests only) | Covered |
 |---|---|
-| Statements | 120/120 (100.0 %) |
+| Statements | 123/123 (100.0 %) |
 | Decisions | 30/30 (100.0 %) |
 | Branches | 74/74 (100.0 %) |
-| Functions | 22/22 (100.0 %) |
+| Functions | 23/23 (100.0 %) |
 <!-- END GENERATED: coverage -->
 
 The MC/DC condition-outcome coverage (GCC 15 `-fcondition-coverage`, 74/74) is a local
@@ -195,10 +202,10 @@ Values printed by the tests in this run:
     [AN_001] q_value_nan   step -5: time to |alpha|>=alpha0 = >60 s; budget 50% = >30 s; latency 0.02 s
     [AN_001] theta_invalid step +5: time to |alpha|>=alpha0 = >60 s; budget 50% = >30 s; latency 0.02 s
     [AN_001] theta_invalid step -5: time to |alpha|>=alpha0 = >60 s; budget 50% = >30 s; latency 0.02 s
-    [AN_002] max healthy |pos - expected| (nominal, both tau) = 0.049081 rad; rule 2x = 0.098162 rad; configured = 0.100000 rad
-    [AN_002] full-range step: frames above threshold = 3 (worst of both tau); configured frames = 4
-    [AN_003] stuck elevator, step +5: detected after 0.04 s; time to hazard >60 s
-    [AN_003] stuck elevator, step -5: detected after 0.04 s; time to hazard >60 s
+    [AN_002] max healthy |pos - expected| (nominal, both tau) = 0.013668 rad; rule 2x = 0.027336 rad; configured = 0.100000 rad
+    [AN_002] full-range step: frames above threshold = 0 (worst of both tau); configured frames = 4
+    [AN_003] stuck elevator, step +5: detected after 0.07 s; time to hazard >60 s
+    [AN_003] stuck elevator, step -5: detected after 0.07 s; time to hazard >60 s
 <!-- END GENERATED: model_and_analysis -->
 
 ### 7.4 Closed-loop measurements *(generated)*
@@ -206,13 +213,13 @@ Values printed by the tests in this run:
 <!-- BEGIN GENERATED: closed_loop -->
 | Test | Measured |
 |---|---|
-| `test_tp001_nominal_steps` | max_err_after_5s_down_deg = 0.009496, max_err_after_5s_up_deg = 0.004658 |
-| `test_tp002_tp003_pitch_rate_loss_degraded[tp002_f1_q_dropout-5.0]` | degraded_band_used_rad = 0.03767, steady_error_deg = 0.1493 |
-| `test_tp002_tp003_pitch_rate_loss_degraded[tp003_f2_q_stale-5.01]` | degraded_band_used_rad = 0.03767, steady_error_deg = 0.1493 |
-| `test_tp006_elevator_stuck_fallback` | detection_time_s = 0.04 |
-| `test_tp007_large_command_saturates_without_fault` | error_after_recovery_deg = 0.004132, saturated_frames = 36, saturation_time_s = 0.36 |
+| `test_tp001_nominal_steps` | max_err_after_5s_down_deg = 0.01076, max_err_after_5s_up_deg = 0.004658 |
+| `test_tp002_tp003_pitch_rate_loss_degraded[tp002_f1_q_dropout-5.0]` | degraded_band_used_rad = 0.03766, steady_error_deg = 0.1493 |
+| `test_tp002_tp003_pitch_rate_loss_degraded[tp003_f2_q_stale-5.01]` | degraded_band_used_rad = 0.03766, steady_error_deg = 0.1493 |
+| `test_tp006_elevator_stuck_fallback` | detection_time_s = 0.07 |
+| `test_tp007_large_command_saturates_without_fault` | error_after_recovery_deg = 0.004132, saturated_frames = 15, saturation_time_s = 0.15 |
 | `test_tp008_slow_attitude_drift_not_detected` | sensor_bias_at_end_deg = 5, true_attitude_error_at_end_deg = -4.998 |
-| `test_tp011_fast_actuator_no_false_miscompare` | max_position_minus_expected_rad = 0.1306, saturated_frames = 42 |
+| `test_tp011_fast_actuator_no_false_miscompare` | max_position_minus_expected_rad = 0.01338, saturated_frames = 21 |
 <!-- END GENERATED: closed_loop -->
 
 <!-- BEGIN GENERATED: figures -->
@@ -239,6 +246,7 @@ Source: [change_log.md](change_log.md).
 | CR-003 | Expected-position elevator monitor | The exercise: a weakness found by analysis |
 | CR-004 | Safe mode renamed Fallback; safe-state claims removed | From external review 01 ([dispositions](reviews/external_review_01.md)) |
 | CR-005 | Freshness interface contract; counter must advance by exactly 1 | From external review 01 |
+| CR-006 | Elevator command rate limit; actuator slew-rate allocation | Fixes PR-001, found while adding the actuator rate limit asked for by external review 01 |
 
 **CR-003 in detail:**
 - **Impact analysis before editing.** It listed 8 requirements to change and 1 to add,
@@ -261,8 +269,10 @@ Source: [change_log.md](change_log.md).
 | 7 | 7 | Stale profile data after CR-003 (libgcov warnings) | Re-measured from clean counters; same result |
 | 8 | 8 | CI coverage step failed: gcovr picked up CMake's compiler-id `.gcno` (CI CMake version only) | Search path restricted to `src/fsw` objects; identical numbers |
 | 9 | 9 | Plot of TP-005: after Fallback is entered from a 5° climb attitude, the true pitch drifts up at about 0.1 °/s (trim elevator is set for level flight, and a climb needs less lift) | Shows that fallback is not a safe state. Originally read as consistent with the FHA HAZ-08 rationale; external review 01 challenged that rationale and CR-004 removed it. The constant-speed model cannot show the phugoid that would follow. Recorded as a limitation (§10) |
+| 10 | Review | With the actuator slew-limited to the reference servo's speed (6.16 rad/s), a healthy elevator was declared failed on a nominal 5° step and in F6 (PR-001) | Design defect: the monitor and gain sizing assumed an actuator with no rate limit. Fixed by CR-006; stuck-elevator detection 0.04 → 0.07 s |
 
-No product defect was found in testing, so no problem reports were raised. All
+One problem report was raised, PR-001 (finding 10), a design defect found by adding a
+realistic actuator model, not by a test of the original requirements. All other
 deviations were in test design, in the first control design, or in the monitor design
 (handled by CR-003).
 
@@ -278,7 +288,8 @@ deviations were in test design, in the first control design, or in the monitor d
 - short period only (constant speed, no phugoid);
 - no C_mα̇;
 - attitude sensor noise-free (no sourced value);
-- no actuator rate limit;
+- actuator slew rate modelled at its allocation (6.16 rad/s), from a no-load servo rating;
+  aerodynamic hinge moment, which slows a real servo, is not modelled;
 - calm air;
 - Fallback-mode behaviour beyond a few seconds is not represented (no speed change), so
   the slow pitch drift seen after Fallback (finding 9) is only indicative.

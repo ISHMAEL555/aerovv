@@ -4,7 +4,7 @@
 |---|---|
 | Document | CONOPS |
 | Phase | 0 |
-| Status | Rev. 5 — freshness interface contract (CR-005). Rev. 4 — Safe mode renamed Fallback, fallback envelope stated (CR-004). Rev. 3 — resolved TBD values written into ASM-11, ASM-12 and §6.5–6.6; rev. 2 freshness mechanism (CR-001). Revs 2–5 self-reviewed by Claude, Ishmael review pending |
+| Status | Rev. 6 — actuator slew-rate allocation (CR-006). Rev. 5 — freshness interface contract (CR-005). Rev. 4 — Safe mode renamed Fallback, fallback envelope stated (CR-004). Rev. 3 — resolved TBD values written into ASM-11, ASM-12 and §6.5–6.6; rev. 2 freshness mechanism (CR-001). Revs 2–6 self-reviewed by Claude, Ishmael review pending |
 
 This document fixes **what the system is, where it stops, what we assume about the
 world around it, and the flight condition every later analysis is linearised about**.
@@ -150,7 +150,7 @@ violated, the model in Sections 5–6 no longer holds for that case.
 | ASM-09 | Calm air: no gusts or turbulence in the baseline. | Disturbances, if used, are explicit scenario inputs in Phase 6, never hidden in the model. |
 | ASM-10 | Each sensed quantity has a single sensor (no redundancy). | Monitoring therefore relies on validity flags, range checks, freshness and elevator command/position comparison. A slow bias on a single sensor cannot be detected this way (fault F7, residual risk). |
 | ASM-11 | The PCF runs at a fixed frame rate of 100 Hz (T = 0.01 s). | Must be fast compared with the short-period mode (ω_n ≈ 10.8 rad/s, Section 6.4). A 5° sampling phase-lag budget needs ≥ 61.8 Hz; 100 Hz costs 3.09° ([TBD register](tbd_register.md) §2.1, decision D1, was `TBD-frame-rate`). |
-| ASM-12 | Elevator travel limit ±45°. Actuator: first-order lag with 0.008176 s ≤ τ ≤ 0.016352 s, no rate limit. Gyro noise σ = 0.13 °/s; attitude sensor noise-free. Sensor latency 0 (synchronous sampling). | Limit: source autopilot for this airframe (`controllers/autopilot.py`, same repository and commit as ref. [2]); contains δe_trim = −7.69° (Section 5). τ: design allocation to the actuator (≤ 10° lag at ω_n; lower bound from CR-003). Gyro noise: `parameters/sensor_parameters.py`, same repository and commit. No sourced attitude-sensor noise, so none is modelled (limitation). Latency: assumption. Derivations and sources in the [TBD register](tbd_register.md) (was `TBD-elevator-limit`, `TBD-actuator-bandwidth`, `TBD-sensor-noise`, `TBD-sensor-latency`). |
+| ASM-12 | Elevator travel limit ±45°. Actuator: first-order lag with 0.008176 s ≤ τ ≤ 0.016352 s, slew rate ≥ 6.16 rad/s (CR-006). Gyro noise σ = 0.13 °/s; attitude sensor noise-free. Sensor latency 0 (synchronous sampling). | Limit: source autopilot for this airframe (`controllers/autopilot.py`, same repository and commit as ref. [2]); contains δe_trim = −7.69° (Section 5). τ: design allocation to the actuator (≤ 10° lag at ω_n; lower bound from CR-003). Slew rate: allocation from the reference servo's slowest rated speed, a no-load figure (TBD register §2.4). Gyro noise: `parameters/sensor_parameters.py`, same repository and commit. No sourced attitude-sensor noise, so none is modelled (limitation). Latency: assumption. Derivations and sources in the [TBD register](tbd_register.md) (was `TBD-elevator-limit`, `TBD-actuator-bandwidth`, `TBD-sensor-noise`, `TBD-sensor-latency`). |
 | ASM-13 | Operations are limited to sparsely populated areas, with no flight over assemblies of people. This is an operational limitation enforced outside the system boundary (operator procedures and flight planning). | With this limitation, loss of the aircraft can reasonably be expected not to cause a fatality, so the FHA classifies it as Hazardous rather than Catastrophic (definitions from ref. [4] §7.1). If this limitation is removed, the FHA classification and the DAL must be reassessed. |
 
 ---
@@ -409,4 +409,5 @@ in the [report](report.md) §7.3.
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 3: resolved values from the TBD register written into ASM-11, ASM-12, §6.5 and §6.6. No value changed; text only |
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 4: Safe mode renamed Fallback; §1.3 states that fallback is not a safe state and is defined only at the design point (CR-004) |
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 5: freshness interface contract, sample age, start-up (CR-005) |
+| 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 6: ASM-12 actuator slew-rate allocation (CR-006) |
 | 2026-12-10 | Ishmael | Approved | Rev. 1: ASM-13 (operational limitation supporting the FHA severity classification, Phase 1 decision D2) |

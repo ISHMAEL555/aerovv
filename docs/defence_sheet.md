@@ -30,10 +30,10 @@ controller is deliberately simple — the product is the assurance chain.
 | Margins (discrete loop + actuator) | Normal 26.9 dB / 59.5°; Degraded 26.8 dB / 94.4° |
 | Attitude hold | ±0.5° within 5 s (MIL-DTL-9490E); achieved 1.48 s |
 | Fault confirmation | 2 frames; display removal same frame; mode, command and display change in one frame |
-| Elevator monitor | 0.10 rad / 4 frames vs expected position; jam detected in 0.04 s |
-| Requirements / tests | 14 SYS, 26 HLR, 24 LLR; 50 TC, 15 closed-loop cases, 7 MV, 3 AN, 7 tool tests |
-| Coverage (TC_ only) | Statements 120/120, decisions 30/30, MC/DC outcomes 74/74 |
-| Trace | 64/64 verified, 0 gaps |
+| Elevator monitor | 0.10 rad / 4 frames vs expected position; jam detected in 0.07 s (0.04 s before the CR-006 command rate limit) |
+| Requirements / tests | 15 SYS, 27 HLR, 25 LLR; 53 TC, 30 closed-loop cases, 7 MV, 3 AN, 7 tool tests |
+| Coverage (TC_ only) | Statements 123/123, decisions 30/30, MC/DC outcomes 74/74 |
+| Trace | 67/67 verified, 0 gaps |
 
 ## Tough questions — short answers
 
