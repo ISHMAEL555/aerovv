@@ -32,7 +32,7 @@ fault monitoring, using the assurance chain as the product: hazard → requireme
 - **Software:** 22 functions in `src/fsw`, every one traced to an LLR. `-Werror`,
   cppcheck clean, no dynamic memory, no exceptions.
 - **Verification:**
-  - 48 requirement-based unit and integration tests, with a normal and a robustness
+  - 50 requirement-based unit and integration tests, with a normal and a robustness
     test for every LLR;
   - 15 closed-loop cases across 11 test procedures (faults F1–F7, latching, invalid
     reference, actuator allocation edge);
@@ -140,7 +140,7 @@ Source: [SVP](plans/SVP.md).
 
 | Level | What | Expected results from |
 |---|---|---|
-| Unit / integration | Each LLR, normal + robustness (TC_001..048) | LLR text |
+| Unit / integration | Each LLR, normal + robustness (TC_001..050) | LLR text |
 | Closed loop | HLR / SYS, written procedures TP-001..011, unmodified FSW in the sim | SYS/HLR acceptance criteria |
 | Model validation | Simulator vs hand calculation (MV_001..007) | CONOPS §5–6 |
 | Analysis | Constants and time budgets (AN_001..003) | TBD register, control design |
@@ -155,12 +155,12 @@ Source: [SVP](plans/SVP.md).
 <!-- BEGIN GENERATED: verification -->
 | Evidence | Passed / run |
 |---|---|
-| Unit and integration tests, requirement-based (TC_) | 48/48 |
+| Unit and integration tests, requirement-based (TC_) | 50/50 |
 | Closed-loop test cases (pytest, TP-001..TP-011) | 15/15 |
 | Model validation of the simulator (MV_) | 7/7 |
 | Analyses justifying constants (AN_) | 3/3 |
 
-Trace matrix: **Result: PASS.** 64/64 requirements verified by passing tests; 59 requirement-based tests, 69 results read; 0 gap(s).
+Trace matrix: **Result: PASS.** 64/64 requirements verified by passing tests; 61 requirement-based tests, 71 results read; 0 gap(s).
 <!-- END GENERATED: verification -->
 
 ### 7.2 Structural coverage *(generated)*
@@ -168,7 +168,7 @@ Trace matrix: **Result: PASS.** 64/64 requirements verified by passing tests; 59
 <!-- BEGIN GENERATED: coverage -->
 | Metric (src/fsw, TC_ tests only) | Covered |
 |---|---|
-| Statements | 119/119 (100.0 %) |
+| Statements | 120/120 (100.0 %) |
 | Decisions | 30/30 (100.0 %) |
 | Branches | 74/74 (100.0 %) |
 | Functions | 22/22 (100.0 %) |
@@ -238,6 +238,7 @@ Source: [change_log.md](change_log.md).
 | CR-002 | Phase 4 TBD values into SYS | Values only |
 | CR-003 | Expected-position elevator monitor | The exercise: a weakness found by analysis |
 | CR-004 | Safe mode renamed Fallback; safe-state claims removed | From external review 01 ([dispositions](reviews/external_review_01.md)) |
+| CR-005 | Freshness interface contract; counter must advance by exactly 1 | From external review 01 |
 
 **CR-003 in detail:**
 - **Impact analysis before editing.** It listed 8 requirements to change and 1 to add,

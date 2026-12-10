@@ -17,15 +17,20 @@
   statement: >
     The validation component shall accept the pitch-rate sample in a frame only if its
     validity flag is true, its value is finite, its magnitude is less than
-    4.3633 rad/s, and its sequence counter differs from the previous frame's.
-  rationale: Defines a usable pitch-rate sample; anything else is rejected that frame (SYS-002).
+    4.3633 rad/s, and its sequence counter is one more (modulo 2^32) than the previous
+    frame's.
+  rationale: >
+    Defines a usable pitch-rate sample; anything else is rejected that frame (SYS-002).
+    Counter contract in CONOPS IF-03; sample age not applicable under synchronous
+    sampling (ASM-12). CR-005.
   parents: [SYS-002]
   hazards: [HAZ-02]
   derived: false
   verification: test
   acceptance: >
     A sample meeting all four conditions is accepted; failing any one of them it is
-    rejected, including NaN, ±inf, ±4.3633 rad/s exactly and a repeated counter.
+    rejected, including NaN, ±inf, ±4.3633 rad/s exactly and a repeated, skipped or
+    backward counter.
   allocation: fsw/validation
   status: draft
 
@@ -33,15 +38,20 @@
   statement: >
     The validation component shall accept the pitch-attitude sample in a frame only if
     its validity flag is true, its value is finite, its value is within −π/2 to π/2 rad
-    inclusive, and its sequence counter differs from the previous frame's.
-  rationale: Defines a usable pitch-attitude sample (SYS-005, SYS-013, SYS-014).
+    inclusive, and its sequence counter is one more (modulo 2^32) than the previous
+    frame's.
+  rationale: >
+    Defines a usable pitch-attitude sample (SYS-005, SYS-013, SYS-014). Counter contract
+    in CONOPS IF-02; sample age not applicable under synchronous sampling (ASM-12).
+    CR-005.
   parents: [SYS-005, SYS-013, SYS-014]
   hazards: [HAZ-03, HAZ-06]
   derived: false
   verification: test
   acceptance: >
     A sample meeting all four conditions is accepted; failing any one it is rejected,
-    including NaN, ±inf, values just outside ±π/2 and a repeated counter.
+    including NaN, ±inf, values just outside ±π/2 and a repeated, skipped or backward
+    counter.
   allocation: fsw/validation
   status: draft
 

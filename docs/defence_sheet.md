@@ -12,7 +12,7 @@ controller is deliberately simple — the product is the assurance chain.
 - I wrote 14 system, 26 high-level and 24 low-level requirements, where every number is
   derived, sourced or analysed.
 - I implemented the flight software to a MISRA-style subset.
-- I verified it three ways: 48 requirement-based unit tests with 100 % statement,
+- I verified it three ways: 50 requirement-based unit tests with 100 % statement,
   decision and MC/DC coverage; 15 closed-loop fault-injection scenarios against a
   simulator I first validated against a hand derivation; and analyses that justify
   every monitor constant.
@@ -31,8 +31,8 @@ controller is deliberately simple — the product is the assurance chain.
 | Attitude hold | ±0.5° within 5 s (MIL-DTL-9490E); achieved 1.48 s |
 | Fault confirmation | 2 frames; display removal same frame; mode, command and display change in one frame |
 | Elevator monitor | 0.10 rad / 4 frames vs expected position; jam detected in 0.04 s |
-| Requirements / tests | 14 SYS, 26 HLR, 24 LLR; 48 TC, 15 closed-loop cases, 7 MV, 3 AN, 7 tool tests |
-| Coverage (TC_ only) | Statements 119/119, decisions 30/30, MC/DC outcomes 74/74 |
+| Requirements / tests | 14 SYS, 26 HLR, 24 LLR; 50 TC, 15 closed-loop cases, 7 MV, 3 AN, 7 tool tests |
+| Coverage (TC_ only) | Statements 120/120, decisions 30/30, MC/DC outcomes 74/74 |
 | Trace | 64/64 verified, 0 gaps |
 
 ## Tough questions — short answers

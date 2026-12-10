@@ -19,7 +19,7 @@ The controller is deliberately simple. The product is the assurance chain:
 | Safety | FHA: 8 failure conditions (6 Hazardous, 2 Major) → FDAL B; FMEA with 3 recorded residual risks |
 | Requirements | 14 SYS → 26 HLR → 24 LLR; every number derived, sourced or analysed ([TBD register](docs/tbd_register.md)) |
 | Software | C++17 `src/fsw`, Level B-style: `-Werror`, cppcheck clean, no dynamic memory, every function traced |
-| Verification | 48 unit/integration tests (normal + robustness per LLR), 15 closed-loop fault scenarios (F1–F7), 7 simulator validation tests, 3 analyses |
+| Verification | 50 unit/integration tests (normal + robustness per LLR), 15 closed-loop fault scenarios (F1–F7), 7 simulator validation tests, 3 analyses |
 | Coverage | 100 % statement, decision and masking MC/DC, from requirement-based tests only |
 | Trace | 64/64 requirements verified, 0 gaps; the CI job fails on any gap |
 
@@ -63,12 +63,12 @@ Outputs:
 | `docs/tbd_register.md`, `docs/control_design.md` | Where every number comes from |
 | `src/fsw/` | Flight software: validation, monitor, mode manager, controller, display output |
 | `src/sim/` | Test equipment: plant, actuator, sensors, fault injector, closed-loop executable |
-| `tests/unit/` | Requirement-based tests TC_001..048 (GoogleTest) |
+| `tests/unit/` | Requirement-based tests TC_001..050 (GoogleTest) |
 | `tests/closed_loop/` | Closed-loop tests (pytest) and scenarios; procedures in `docs/test_procedures/` |
 | `tests/sim/`, `tests/analysis/`, `tests/tools/` | Simulator validation, analyses, trace-tool self-tests |
 | `tools/` | `trace_matrix.py`, `make_report.py`, `control_design.py`, `reproduce.sh` |
-| `docs/reviews/` | Requirements checklist, MC/DC example, coverage analysis |
-| `docs/change_log.md` | Change requests CR-001..003 |
+| `docs/reviews/` | Requirements checklist, MC/DC example, coverage analysis, external review 01 and its dispositions |
+| `docs/change_log.md` | Change requests CR-001..005 |
 | `docs/phase_log.md` | What was built in each phase, decisions, findings, interview questions |
 
 ## Status

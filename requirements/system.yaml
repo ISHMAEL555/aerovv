@@ -35,19 +35,24 @@
     The PCF shall enter Degraded mode in the frame in which the pitch-rate sample has
     been rejected for 2 consecutive frames, where a sample is rejected if its validity
     flag is false, its value is non-finite, its magnitude is not less than 4.3633 rad/s,
-    or its sequence counter has not changed since the previous frame.
+    or its sequence counter is not one more (modulo 2^32) than the previous frame's.
   rationale: >
     Rate damping acting on invalid pitch-rate data can drive pitch oscillation or
     divergence without crew awareness (HAZ-02). Two frames rides through a single
     glitch (docs/tbd_register.md §2.3).
+    Freshness follows the counter contract of CONOPS IF-03 (+1 per sample, modulo
+    2^32); sample age is not applicable under synchronous sampling (ASM-12). At
+    start-up the first sample has no predecessor and is judged fresh; until a sample
+    is accepted the controller uses the trim defaults (HLR-003). CR-005.
   parents: []
   hazards: [HAZ-02]
   derived: false
   verification: test
   acceptance: >
-    For each rejection condition (faults F1, F2, F3), Degraded mode is active no later
-    than 0.01 s after the first rejected frame, and a single rejected frame does not
-    change the mode.
+    For each rejection condition (faults F1, F2, F3, and a skipped, backward or
+    out-of-order counter), Degraded mode is active no later than 0.01 s after the
+    first rejected frame, and a single rejected frame (including one skipped counter)
+    does not change the mode.
   validation: analysis — FHA HAZ-02; FMEA FM-01, FM-02, FM-03; TBD register §2.3
   allocation: fsw
   status: draft
@@ -91,18 +96,23 @@
     The PCF shall enter Fallback mode in the frame in which the pitch-attitude sample has
     been rejected for 2 consecutive frames, where a sample is rejected if its validity
     flag is false, its value is non-finite, its value is outside −π/2 to π/2 rad, or
-    its sequence counter has not changed since the previous frame.
+    its sequence counter is not one more (modulo 2^32) than the previous frame's.
   rationale: >
     Without valid pitch attitude the attitude loop cannot be closed; continuing would
     drive the aircraft to a wrong attitude (HAZ-03).
+    Freshness follows the counter contract of CONOPS IF-02 (+1 per sample, modulo
+    2^32); sample age is not applicable under synchronous sampling (ASM-12). At
+    start-up the first sample has no predecessor and is judged fresh; until a sample
+    is accepted the controller uses the trim defaults (HLR-003). CR-005.
   parents: []
   hazards: [HAZ-03]
   derived: false
   verification: test
   acceptance: >
-    For each rejection condition (fault F4), Fallback mode is active no later than 0.01 s
-    after the first rejected frame, and a single rejected frame does not change the
-    mode.
+    For each rejection condition (fault F4, and a skipped, backward or out-of-order
+    counter), Fallback mode is active no later than 0.01 s after the first rejected
+    frame, and a single rejected frame (including one skipped counter) does not change
+    the mode.
   validation: analysis — FHA HAZ-03; FMEA FM-05; TBD register §2.3
   allocation: fsw
   status: draft

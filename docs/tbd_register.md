@@ -16,7 +16,7 @@ Frame period T = 0.01 s throughout (R-01 below).
 | TBD | Status | Value | Source / derivation | Used in |
 |---|---|---|---|---|
 | `TBD-frame-rate` | Resolved (P2) | 100 Hz (T = 0.01 s) | §2.1 derivation (phase-lag budget, decision D1) | All timing |
-| `TBD-freshness-mechanism` | Resolved (P2) | 32-bit sample sequence counter; a sample is fresh when its counter differs from the previous frame's | Decision D2; residual risk R-03 in [FMEA](safety/FMEA.md) | SYS-002, SYS-005, HLR-001, HLR-002 |
+| `TBD-freshness-mechanism` | Resolved (P2) | 32-bit sample sequence counter; a sample is fresh when its counter is the previous frame's + 1 (mod 2³²). Was "differs from" until CR-005 | Decision D2; residual risk R-03 in [FMEA](safety/FMEA.md) | SYS-002, SYS-005, HLR-001, HLR-002 |
 | `TBD-theta-valid-range` | Resolved (P2) | −π/2 ≤ θ ≤ π/2 rad | The Euler pitch angle is defined only on this interval, so any value outside it is impossible | SYS-005, HLR-002, HLR-004 |
 | `TBD-q-valid-range` | Resolved (P2), confirmed (P3) | \|q\| < 4.3633 rad/s (250 °/s) | Gyro full scale, FS_SEL=0: InvenSense PS-MPU-6000A-00 Rev 3.1 §6.1 [3]. A reading at full scale is saturated, so it is rejected. **P3 check MV_005:** full elevator (±45°) from trim gives max \|q\| = 2.41 rad/s (137.8 °/s), 55 % of full scale | SYS-002, HLR-001 |
 | `TBD-q-stale-time`, `TBD-theta-stale-time` | Resolved (P2) | One frame with no change in the sequence counter → that sample is rejected; confirmation follows the persistence rule | Decision D2 | SYS-002, SYS-005 |
