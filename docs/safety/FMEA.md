@@ -1,0 +1,84 @@
+# Failure Modes and Effects Analysis (FMEA): boundary equipment
+
+| Item | Value |
+|---|---|
+| Document | FMEA (short) |
+| Phase | 1 |
+| Status | Draft — awaiting review by Ishmael |
+| Scope | Equipment at the PCF boundary ([CONOPS](../conops.md) §2): pitch-rate gyro, attitude sensor, elevator actuator, elevator position feedback, GCS link |
+
+The [FHA](FHA.md) works **top-down**, from functions to failure conditions. This FMEA
+works **bottom-up**: take each piece of equipment, ask how it can fail, and follow the
+effect up to a failure condition (HAZ-nn). Where the two analyses meet, they show:
+- which failures the PCF must **detect** (these become system requirements);
+- which failures it **cannot** detect (these become recorded residual risks).
+
+**Software is not in this FMEA.** Software does not wear out or fail randomly. Its
+failures come from errors in requirements, design or code, and the development
+assurance process at the assigned DAL ([FHA](FHA.md) §4) is what addresses them.
+
+**No failure rates.** As in the FHA, no probabilities are assigned (decision D3).
+
+---
+
+## 1. Worksheet
+
+"Effect if undetected" is what happens if the PCF does nothing. "PCF detection" is the
+monitoring the system requirements will demand. Fault IDs F1–F7 are the closed-loop
+scenarios in CLAUDE.md.
+
+| ID | Equipment | Failure mode | Local effect | Effect if undetected | HAZ | PCF detection | Mitigation (mode) | Fault scenario |
+|---|---|---|---|---|---|---|---|---|
+| FM-01 | Pitch-rate gyro | Dropout: validity flag false | No usable pitch rate | Rate damping acts on missing data | HAZ-02 | Validity flag check | Degraded | F1 |
+| FM-02 | Pitch-rate gyro | Output frozen (stale samples) | Rate stuck at last value | Rate damping acts on a constant; oscillation possible | HAZ-02 | Freshness check (`TBD-freshness-mechanism`) | Degraded | F2 |
+| FM-03 | Pitch-rate gyro | Out-of-range, NaN or ±inf output | Rate unusable or corrupt | Corrupt value in the control law; possible elevator hardover | HAZ-02, HAZ-05 | Range and finiteness check, with persistence | Degraded | F3 |
+| FM-04 | Pitch-rate gyro | In-range bias or scale error | Rate slightly wrong but plausible | Damping changed; small attitude offset in Normal mode | HAZ-02 | **Not detectable** with a single gyro (ASM-10) | None. Residual risk R-02 (§2) | — |
+| FM-05 | Attitude sensor | Validity false, out-of-range, NaN/inf, or stale | No usable pitch attitude | Attitude loop acts on bad data; misleading display | HAZ-03, HAZ-06 | Validity, range, finiteness and freshness checks | Safe; pitch removed from display, failure flag shown | F4 |
+| FM-06 | Attitude sensor | Slow drift (bias growing over time) | Attitude plausible but wrong | Aircraft held at a wrong attitude; display misleading | HAZ-03, HAZ-06 | **Not detectable** with a single sensor (ASM-10) | None. Residual risk R-01 (§2) | F7 |
+| FM-07 | Elevator actuator | Jam (stuck at a position) | Elevator does not move | Loss of pitch control, crew unaware | HAZ-04, HAZ-01 | Command vs position miscompare | Safe; fault annunciated | F5 |
+| FM-08 | Elevator actuator | Runaway or hardover | Elevator moves without or against command | Large pitch excursion | HAZ-04, HAZ-05 | Command vs position miscompare (same monitor as FM-07) | Safe; fault annunciated | Covered by the F5 monitor; no separate scenario |
+| FM-09 | Elevator position feedback | Erroneous or failed position signal | Position disagrees with the real elevator | Either a false miscompare (nuisance Safe) or a masked real jam | HAZ-04, HAZ-01 | Miscompare detects the **disagreement** but cannot tell which side failed | Safe (conservative) | — |
+| FM-10 | GCS link (outside the boundary) | Link loss or frozen display data at the GCS | Display stops updating | Crew sees stale attitude and mode | HAZ-06, HAZ-08 | **Not detectable by the PCF.** The PCF only produces display data | Out of scope; link monitoring belongs to the GCS / link function | — |
+
+**F6 (large command causing saturation) is not a failure.** It is an operating
+condition: a big reference step or disturbance drives the elevator command to its
+limit. It is covered by HAZ-05 (command limiting) and by a requirement **not** to
+declare a fault on saturation alone. A healthy actuator at its limit must not trigger
+Safe mode.
+
+---
+
+## 2. Residual risks (failures the PCF cannot detect)
+
+| ID | Failure | Why it cannot be detected | Consequence | Possible future mitigation |
+|---|---|---|---|---|
+| R-01 | Slow attitude-sensor drift (FM-06, fault F7) | Every sample is valid, in range and fresh. With one sensor there is nothing to compare against | HAZ-03 and HAZ-06 remain possible without annunciation | A second, dissimilar attitude source and a cross-comparison monitor; or comparing integrated pitch rate against attitude (catches drift only while the gyro is healthy) |
+| R-02 | Gyro bias or scale error (FM-04) | Plausible, in-range data | Changed damping, small attitude offset | Redundant gyro; or an attitude-rate consistency check |
+
+These residual risks are **accepted and recorded**, not hidden. F7 is still simulated in
+Phase 6 to show the effect, and the result is documented as "not detectable".
+
+---
+
+## 3. Coverage check
+
+| Fault scenario | FMEA row(s) | Expected PCF response |
+|---|---|---|
+| F1 | FM-01 | Degraded |
+| F2 | FM-02 | Degraded |
+| F3 | FM-03 | Degraded |
+| F4 | FM-05 | Safe; display removes pitch and shows the flag |
+| F5 | FM-07 (FM-08 shares the monitor) | Safe |
+| F6 | Operating condition (§1 note) | No fault; limits respected |
+| F7 | FM-06 → R-01 | Not detectable; residual risk recorded |
+
+All seven scenarios are traced. Every row with PCF detection maps to at least one
+system requirement in `requirements/system.yaml`.
+
+---
+
+## 4. Review record
+
+| Date | Reviewer | Result | Notes |
+|---|---|---|---|
+| — | Ishmael | Pending | Phase 1 |
