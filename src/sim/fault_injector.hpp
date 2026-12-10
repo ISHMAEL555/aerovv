@@ -20,6 +20,7 @@ struct FaultConfig {
     FaultType type;
     double t_start;  // s
     double value;    // meaning depends on type (see above)
+    double t_end;    // s, fault clears at t_end (infinity = permanent); used for latching tests
 };
 
 class FaultInjector {

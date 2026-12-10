@@ -8,10 +8,10 @@
 //     "duration": 20.0,                          // s
 //     "seed": 1,                                 // gyro noise seed
 //     "reference": [{"t": 2.0, "offset": 0.08727}],  // theta_ref = theta_trim + offset (rad) from t
-//     "fault": {"type": "q_dropout", "t_start": 5.0, "value": 0.0}   // optional
+//     "fault": {"type": "q_dropout", "t_start": 5.0, "value": 0.0, "t_end": 6.0}  // optional; t_end optional
 //   }
 // Fault types: q_dropout, q_stale, q_value, theta_invalid, elevator_stuck, theta_drift.
-// "value" may be a number or "nan", "inf", "-inf".
+// "value" and reference "offset" may be a number or "nan", "inf", "-inf".
 //
 // Each 0.01 s frame: sample sensors -> inject faults -> PCF step -> log -> integrate plant.
 
@@ -56,7 +56,8 @@ double parse_value(const nlohmann::json& v) {
 }
 
 FaultConfig parse_fault(const nlohmann::json& j) {
-    if (!j.contains("fault")) return FaultConfig{FaultType::None, 0.0, 0.0};
+    constexpr double kNever = std::numeric_limits<double>::infinity();
+    if (!j.contains("fault")) return FaultConfig{FaultType::None, 0.0, 0.0, kNever};
     const auto& f = j["fault"];
     const std::string type = f["type"].get<std::string>();
     FaultType t = FaultType::None;
@@ -67,7 +68,8 @@ FaultConfig parse_fault(const nlohmann::json& j) {
     else if (type == "elevator_stuck") t = FaultType::ElevatorStuck;
     else if (type == "theta_drift") t = FaultType::ThetaDrift;
     else throw std::runtime_error("unknown fault type: " + type);
-    return FaultConfig{t, f["t_start"].get<double>(), f.contains("value") ? parse_value(f["value"]) : 0.0};
+    return FaultConfig{t, f["t_start"].get<double>(), f.contains("value") ? parse_value(f["value"]) : 0.0,
+                       f.contains("t_end") ? f["t_end"].get<double>() : kNever};
 }
 
 double reference_at(double t, double theta_trim, const std::vector<RefStep>& steps) {
@@ -106,7 +108,7 @@ int main(int argc, char** argv) {
     const double duration = j["duration"].get<double>();
     std::vector<RefStep> steps;
     if (j.contains("reference")) {
-        for (const auto& r : j["reference"]) steps.push_back({r["t"].get<double>(), r["offset"].get<double>()});
+        for (const auto& r : j["reference"]) steps.push_back({r["t"].get<double>(), parse_value(r["offset"])});
     }
     FaultInjector faults(parse_fault(j));
     Gyro gyro(j.value("seed", 1U));
