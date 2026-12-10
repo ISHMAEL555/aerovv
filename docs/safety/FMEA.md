@@ -4,7 +4,7 @@
 |---|---|
 | Document | FMEA (short) |
 | Phase | 1 |
-| Status | Draft — awaiting review by Ishmael |
+| Status | Reviewed — approved by Ishmael, 2026-12-10 |
 | Scope | Equipment at the PCF boundary ([CONOPS](../conops.md) §2): pitch-rate gyro, attitude sensor, elevator actuator, elevator position feedback, GCS link |
 
 The [FHA](FHA.md) works **top-down**, from functions to failure conditions. This FMEA
@@ -81,4 +81,4 @@ system requirement in `requirements/system.yaml`.
 
 | Date | Reviewer | Result | Notes |
 |---|---|---|---|
-| — | Ishmael | Pending | Phase 1 |
+| 2026-12-10 | Ishmael | Approved | Phase 1 |

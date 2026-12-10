@@ -4,7 +4,7 @@
 |---|---|
 | Document | FHA |
 | Phase | 1 |
-| Status | Draft — awaiting review by Ishmael |
+| Status | Reviewed — approved by Ishmael, 2026-12-10 |
 | Scope | Pitch Control Function (PCF) as bounded in [CONOPS](../conops.md) §2 |
 | Flight phase | Steady, wings-level cruise only (CONOPS §1.1) |
 
@@ -164,4 +164,4 @@ mapping is checked by script at the end of Phase 1 and recorded in
 
 | Date | Reviewer | Result | Notes |
 |---|---|---|---|
-| — | Ishmael | Pending | Phase 1 |
+| 2026-12-10 | Ishmael | Approved | Phase 1 |

@@ -4,7 +4,7 @@
 |---|---|
 | Document | CONOPS |
 | Phase | 0 |
-| Status | Rev. 1 — ASM-13 added in Phase 1; rev. 1 awaiting review |
+| Status | Rev. 1 — reviewed, approved by Ishmael, 2026-12-10 |
 
 This document fixes **what the system is, where it stops, what we assume about the
 world around it, and the flight condition every later analysis is linearised about**.
@@ -385,4 +385,4 @@ integration method and step size, not picked to make the test pass.
 | Date | Reviewer | Result | Notes |
 |---|---|---|---|
 | 2026-12-10 | Ishmael | Approved | Phase 0 exit criterion met |
-| 2026-12-10 | Ishmael | Pending | Rev. 1: ASM-13 (operational limitation supporting the FHA severity classification, Phase 1 decision D2) |
+| 2026-12-10 | Ishmael | Approved | Rev. 1: ASM-13 (operational limitation supporting the FHA severity classification, Phase 1 decision D2) |

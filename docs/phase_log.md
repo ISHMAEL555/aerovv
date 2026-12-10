@@ -83,8 +83,8 @@ Ishmael's CONOPS review time is not yet included.
 
 **Date:** 2026-12-10
 **Exit criterion:** Every hazard maps to at least one SYS requirement.
-**Status:** Exit criterion met by script check (below). Reviews by Ishmael pending: FHA,
-FMEA, system requirements and CONOPS rev. 1 (ASM-13).
+**Status:** Exit criterion met by script check (below). Ishmael approved the FHA, FMEA,
+system requirements and CONOPS rev. 1 (ASM-13) on 2026-12-10.
 
 ### What was built
 
