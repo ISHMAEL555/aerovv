@@ -1,0 +1,1 @@
+{"name": "TP-002 F1 pitch-rate dropout", "duration": 30.0, "seed": 2, "reference": [{"t": 10.0, "offset": 0.08727}], "fault": {"type": "q_dropout", "t_start": 5.0}}

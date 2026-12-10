@@ -1,0 +1,1 @@
+{"name": "TP-008 F7 slow attitude drift", "duration": 65.0, "seed": 11, "fault": {"type": "theta_drift", "t_start": 5.0, "value": 0.0014544}}

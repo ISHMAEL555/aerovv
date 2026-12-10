@@ -1,0 +1,1 @@
+{"name": "TP-009 latching: intermittent pitch-rate fault", "duration": 15.0, "seed": 12, "fault": {"type": "q_dropout", "t_start": 5.0, "t_end": 6.0}}
