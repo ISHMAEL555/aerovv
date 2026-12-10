@@ -26,16 +26,16 @@ Frame period T = 0.01 s throughout (R-01 below).
 | `TBD-settling-time` | Resolved (P2) | 5 s | MIL-DTL-9490E §3.1.2.1, MIL-F-8785 Class I–III aircraft [1]. A small UAV is treated as Class I (small, light); this is a judgement | SYS-001 |
 | `TBD-ref-step-max` | Resolved (P2) | 5° (0.08727 rad) | MIL-DTL-9490E §3.1.2.1 test condition (5° attitude disturbance) [1], applied here as a reference step | SYS-001 |
 | `TBD-elevator-limit` | Resolved (P2) | ±45° (±0.7854 rad) | Elevator command limit in the source autopilot for this airframe: `mavsim_python/controllers/autopilot.py` line 46, `limit=np.radians(45)`, commit `10363e0` [2]. Contains δe_trim = −7.69° | SYS-009, HLR-018 |
-| `TBD-miscompare-threshold` | Open → P4 | — | 2 × the largest healthy \|δe_pos − δe_cmd,prev\| over all nominal closed-loop scenarios (margin factor 2 is a design choice). Upper bound: the stuck-elevator time budget (§2.3 method) | SYS-006, HLR-007 |
-| `TBD-miscompare-time` | Open → P4 | — | Smallest count for which a healthy actuator never trips during a full-range command step, using the P3 actuator model | SYS-006, HLR-007 |
+| `TBD-miscompare-threshold` | Resolved (P4) | 0.36 rad (20.6°) | ≥ 2 × the largest healthy error in nominal scenarios (0.1797 rad), AN_002. [Control design](control_design.md) §4, including the known weakness | SYS-006, HLR-007, LLR-010 |
+| `TBD-miscompare-time` | Resolved (P4) | 3 frames (0.03 s) | A full-range step keeps a healthy actuator above the threshold for 2 frames (AN_002); stuck-elevator detection 0.10 s ≪ time to hazard (AN_003) | SYS-006, HLR-007, LLR-011 |
 | `TBD-actuator-bandwidth` | Resolved (P3) | First-order lag, τ ≤ 0.016352 s (sim uses τ = 0.016352 s) | Requirement **allocated** to the actuator (an item outside the boundary): phase lag at ω_n ≤ 10°, so τ ≤ tan(10°)/10.783. The 10° is a design allocation. The sim uses the worst case the allocation permits. No rate limit is modelled (limitation) | `src/sim/actuator.hpp` |
 | `TBD-sensor-noise` | Resolved (P3) | Gyro: white noise, σ = 0.13 °/s. Attitude sensor: none | Gyro: `sensor_parameters.py` [2] (conservative against the MPU-6000's 0.05 °/s-rms [3]). Attitude: **no sourced value, so modelled noise-free; recorded limitation**. Closed-loop accuracy results therefore exclude attitude-sensor noise | `src/sim/sensors.hpp` |
 | `TBD-sensor-latency` | Resolved (P3) as an assumption | 0 (sampled at the start of each frame) | Assumption: synchronous sampling, transport delay neglected. Its effect, if present, would add to the 3.09° sampling lag (§2.1) | `src/sim/sensors.hpp` |
 | `TBD-sp-match-tolerance` | Resolved (P3) | 0.5 % relative | Estimated error sources: RK4 at 1 ms ~1e-8; crossing interpolation ~1e-4; nonlinearity at 0.001 rad ~1e-4. 0.5 % gives >10× margin and still detects a dropped C_Lq term (~1 % shift in ω_n). Measured: ω_d 0.0006 %, ζ 0.032 %, α gain 0.019 %, q gain 0.065 % | `tests/sim/test_models.cpp` |
-| `TBD-kp`, `TBD-ki`, `TBD-kq` | Open → P4 | — | Normal-mode gains from the control design, against SYS-001 | HLR-014 |
-| `TBD-kp-degraded` | Open → P4 | — | Degraded-mode gain from the control design, against SYS-003 | HLR-015 |
-| `TBD-degraded-tolerance` | Open → P4 | — | Steady-state error achieved by the degraded-mode design, against SYS-003 | SYS-003 |
-| `TBD-degraded-cmd-limit` | Open → P4 | — | Elevator travel the degraded law needs for a `TBD-ref-step-max` step, plus a margin | SYS-004, HLR-016 |
+| `TBD-kp`, `TBD-ki`, `TBD-kq` | Resolved (P4) | Kp = 3.7307, Ki = 5.5485, Kq = 0.22253 | [Control design](control_design.md) rules R1–R3; discrete-loop GM 26.9 dB, PM 59.5° | HLR-014, LLR-015 |
+| `TBD-kp-degraded` | Resolved (P4) | 0.43192 | Control design R4 (least damping ≥ Normal's 0.384); GM 26.8 dB, PM 94.4° | HLR-015, LLR-017 |
+| `TBD-degraded-tolerance` | Resolved (P4) | ±0.5° (±0.008727 rad) in steady state | Same static accuracy as Normal (MIL-DTL-9490E §3.1.2.1 [1]). The degraded law keeps trim feed-forward, so the linear steady-state error is zero; the requirement is verified in closed-loop F1–F3 | SYS-003 |
+| `TBD-degraded-cmd-limit` | Resolved (P4) | ±0.07538 rad (4.32°) about trim | Control design R5: 2 × Kp_d × 5° | SYS-004, HLR-016, LLR-017 |
 
 ---
 

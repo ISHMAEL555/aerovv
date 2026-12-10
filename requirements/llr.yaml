@@ -6,7 +6,8 @@
 #
 # Named constants (src/fsw/config.hpp): T = 0.01 s, THETA_TRIM = 0.05344 rad,
 # DE_TRIM = −0.1343 rad, DE_MAX = 0.7854 rad, Q_FULL_SCALE = 4.3633 rad/s,
-# THETA_MAX = π/2, N_CONFIRM = 2, and the TBD-named values from docs/tbd_register.md.
+# THETA_MAX = π/2, N_CONFIRM = 2, gains and monitor constants from
+# docs/control_design.md and docs/tbd_register.md.
 # Hazards are tracked at SYS/HLR level; LLRs leave `hazards` empty.
 
 # ---------------------------------------------------------------- validation
@@ -143,7 +144,7 @@
 - id: LLR-010
   statement: >
     miscompare_frame(de_pos, de_cmd_prev) shall return true if de_pos is not finite or
-    |de_pos − de_cmd_prev| > MISCOMPARE_THRESHOLD (TBD-miscompare-threshold).
+    |de_pos − de_cmd_prev| > MISCOMPARE_THRESHOLD (0.36 rad).
   rationale: HLR-007, HLR-020.
   parents: [HLR-007, HLR-020]
   hazards: []
@@ -159,7 +160,7 @@
   statement: >
     The elevator monitor shall evaluate persistence_update with bad set to
     miscompare_frame(de_pos, de_cmd_prev) and n = MISCOMPARE_FRAMES
-    (TBD-miscompare-time) once per frame.
+    (3) once per frame.
   rationale: HLR-007.
   parents: [HLR-007]
   hazards: []
@@ -222,7 +223,7 @@
   statement: >
     normal_law shall compute u = DE_TRIM − KP·e − KI·I + KQ·q, where e = θ_ref − θ,
     I is the attitude-error integral after this frame's update (LLR-016), and KP, KI,
-    KQ are TBD-kp, TBD-ki, TBD-kq.
+    KQ are 3.7307, 5.5485, 0.22253.
   rationale: HLR-014. Sign convention as in CONOPS §3.
   parents: [HLR-014]
   hazards: []
@@ -253,7 +254,7 @@
   statement: >
     degraded_law(θ_ref, θ) shall return clamp(DE_TRIM − KP_D·(θ_ref − θ),
     DE_TRIM − DEGRADED_LIMIT, DE_TRIM + DEGRADED_LIMIT), where KP_D is
-    TBD-kp-degraded and DEGRADED_LIMIT is TBD-degraded-cmd-limit.
+    0.43192 and DEGRADED_LIMIT is 0.07538 rad.
   rationale: HLR-015, HLR-016. Pitch rate is not an argument, so it cannot be used.
   parents: [HLR-015, HLR-016]
   hazards: []
