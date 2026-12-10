@@ -4,7 +4,7 @@
 |---|---|
 | Document | FMEA (short) |
 | Phase | 1 |
-| Status | Rev. 3 — Safe mode renamed Fallback (CR-004); rev. 2 expected-position monitor (CR-003). Self-reviewed by Claude, Ishmael review pending |
+| Status | Rev. 4 — counter progression check (CR-005). Rev. 3 — Safe mode renamed Fallback (CR-004); rev. 2 expected-position monitor (CR-003). Self-reviewed by Claude, Ishmael review pending |
 | Scope | Equipment at the PCF boundary ([CONOPS](../conops.md) §2): pitch-rate gyro, attitude sensor, elevator actuator, elevator position feedback, GCS link |
 
 The [FHA](FHA.md) works **top-down**, from functions to failure conditions. This FMEA
@@ -30,7 +30,7 @@ scenarios in CLAUDE.md.
 | ID | Equipment | Failure mode | Local effect | Effect if undetected | HAZ | PCF detection | Mitigation (mode) | Fault scenario |
 |---|---|---|---|---|---|---|---|---|
 | FM-01 | Pitch-rate gyro | Dropout: validity flag false | No usable pitch rate | Rate damping acts on missing data | HAZ-02 | Validity flag check | Degraded | F1 |
-| FM-02a | Pitch-rate gyro | No new samples (sequence counter frozen) | Rate stuck at last value | Rate damping acts on a constant; oscillation possible | HAZ-02 | Sequence-counter freshness check | Degraded | F2 |
+| FM-02a | Pitch-rate gyro | No new samples (sequence counter frozen) | Rate stuck at last value | Rate damping acts on a constant; oscillation possible | HAZ-02 | Sequence-counter freshness check (counter must advance by exactly 1, CR-005) | Degraded | F2 |
 | FM-02b | Pitch-rate gyro | Value stuck while the sequence counter keeps incrementing | Rate stuck but looks fresh | As FM-02a | HAZ-02 | **Not detectable** with the counter mechanism (decision D2) | None. Residual risk R-03 (§2) | — |
 | FM-03 | Pitch-rate gyro | Out-of-range, NaN or ±inf output | Rate unusable or corrupt | Corrupt value in the control law; possible elevator hardover | HAZ-02, HAZ-05 | Range and finiteness check, with persistence | Degraded | F3 |
 | FM-04 | Pitch-rate gyro | In-range bias or scale error | Rate slightly wrong but plausible | Damping changed; small attitude offset in Normal mode | HAZ-02 | **Not detectable** with a single gyro (ASM-10) | None. Residual risk R-02 (§2) | — |
@@ -87,3 +87,4 @@ system requirement in `requirements/system.yaml`.
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 1: FM-02a/b, R-03 (CR-001) |
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 2: expected-position miscompare (CR-003) |
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 3: Safe mode renamed Fallback (CR-004) |
+| 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 4: FM-02a detection, counter progression (CR-005) |

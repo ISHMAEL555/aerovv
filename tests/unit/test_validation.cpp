@@ -87,10 +87,25 @@ TEST(Validation, TC_008_Robustness_is_fresh_repeat_and_wrap) {
     FreshnessState s = fresh_state();
     EXPECT_TRUE(is_fresh(s, 7U));
     EXPECT_FALSE(is_fresh(s, 7U));            // repeated counter: stale
-    EXPECT_TRUE(is_fresh(s, 0xFFFFFFFFU));
-    EXPECT_TRUE(is_fresh(s, 0U));             // wrap counts as fresh
+    EXPECT_TRUE(is_fresh(s, 8U));
+    EXPECT_FALSE(is_fresh(s, 0xFFFFFFFEU));   // not 8 + 1: rejected, but recorded (CR-005)
+    EXPECT_TRUE(is_fresh(s, 0xFFFFFFFFU));    // recorded + 1
+    EXPECT_TRUE(is_fresh(s, 0U));             // wrap: 0xFFFFFFFF + 1 == 0 (mod 2^32)
     EXPECT_EQ(s.last_seq, 0U);
-    EXPECT_TRUE(is_fresh(s, 5U));             // non-monotonic but different: fresh
+}
+
+// Verifies: LLR-004
+TEST(Validation, TC_049_Robustness_is_fresh_skip_backward_reset_resync) {
+    FreshnessState s = fresh_state();
+    EXPECT_TRUE(is_fresh(s, 100U));           // first call: any counter is fresh
+    EXPECT_FALSE(is_fresh(s, 102U));          // one sample skipped (+2)
+    EXPECT_TRUE(is_fresh(s, 103U));           // re-synchronised on the next one
+    EXPECT_FALSE(is_fresh(s, 98U));           // backward jump (old sample)
+    EXPECT_FALSE(is_fresh(s, 104U));          // 104 is not 98 + 1: second rejection
+    EXPECT_TRUE(is_fresh(s, 105U));
+    EXPECT_FALSE(is_fresh(s, 0U));            // sensor reset to 0
+    EXPECT_TRUE(is_fresh(s, 1U));             // counts on from the reset
+    EXPECT_EQ(s.last_seq, 1U);
 }
 
 // Verifies: LLR-005

@@ -146,3 +146,57 @@ no longer claims safety; its acceptance criterion is now exact equality instead 
 undefined tolerance. Behaviour, coverage and trace are unchanged. SYS-005..008, 010,
 011 and the affected HLR/LLR are `draft` pending Ishmael's re-review. Q-1 (HAZ-08
 classification) decided by Ishmael: keep Major.
+
+---
+
+## CR-005 — Freshness interface contract and counter progression check
+
+| Field | Content |
+|---|---|
+| Date | 2026-12-10 |
+| Raised by | External review 01: ER1-03, ER1-15, ER1-17, ER1-16 ([register](reviews/external_review_01.md)) |
+| Reason | A sample was fresh if its counter merely **differed** from the previous one, so a backward jump, a reset or an old sample delivered out of order was accepted as new data. The interface contract (how the counter advances, what happens at start-up, whether sample age matters) was not written down. |
+| Change | (1) **Contract** (CONOPS IF-02/IF-03): the sensor delivers one sample per frame and increments the 32-bit counter by exactly 1 per sample, wrapping from 0xFFFFFFFF to 0. **Sample age:** not checked and not applicable while sampling is synchronous with the frame and transport latency is negligible (ASM-12); if that assumption is removed, a timestamp and an age check are needed. **Start-up:** the first sample after initialisation has no predecessor and is fresh; until a sample is accepted the controller uses the trim defaults (HLR-003). (2) **Progression check:** a sample is fresh only if its counter is exactly the previous counter + 1 (mod 2³²). The latest counter is always recorded, so the check re-synchronises on the next frame. |
+| Requirements affected | SYS-002, SYS-005 (statement, rationale, acceptance); HLR-001, HLR-002; LLR-004. All already `draft`. |
+
+**Behaviour consequences** (stated before the change):
+
+| Counter pattern | Before | After |
+|---|---|---|
+| k, k+1 (healthy) | fresh | fresh |
+| k, k (frozen, F2) | 1 rejected frame per repeat | same |
+| 0xFFFFFFFF, 0 (wrap) | fresh | fresh |
+| k, k+2 (one sample skipped) | fresh | **1 rejected frame**, then fresh: rides through (2-frame confirmation) |
+| k, 0 (sensor reset) or k, k−5 (backward jump) | fresh | **1 rejected frame**, then fresh |
+| k, k+1, j (old sample, j < k), k+2 | fresh | **2 rejected frames** (j fails, then k+2 ≠ j+1): fault **confirmed**. Conservative: the interface delivered data out of order |
+
+**Impact analysis** (done before changing anything):
+
+| Item | Impact | Action |
+|---|---|---|
+| Hazards / FHA | None new. Out-of-order data is now rejected instead of used (HAZ-02, HAZ-03 exposure reduced). Cost: an out-of-order sample now confirms a fault (availability, HAZ-01 via an avoidable mode change). | None |
+| FMEA | FM-02a detection wording; R-03 (stuck value with live counter) unchanged. | FMEA rev. 4 |
+| CONOPS | IF-02/IF-03 contract, sample age, start-up. | CONOPS rev. 5 |
+| TBD register | `TBD-freshness-mechanism` value. | Updated |
+| Code | `is_fresh` (validation.cpp): `seq != last` → `seq == last + 1` (mod 2³²). Same two conditions, so the decision structure is unchanged. | Changed |
+| Unit tests | **Predicted to fail:** TC_008 only (it feeds 7 then 0xFFFFFFFF, and 0 then 5, which were "different, so fresh" and are now not +1). Every other unit test, the analysis tests and the simulator advance counters by exactly 1. | TC_008 updated; new tests for skip, backward jump, reset and out-of-order at LLR and PCF level |
+| Closed-loop tests | **Predicted:** 15/15 pass with identical measurements; the simulator increments by 1 and F2 freezes the counter. | None |
+| Coverage | **Predicted:** unchanged counts (same statements and decisions). | Re-measure |
+| Trace | New tests add links; **predicted** 64/64, 0 gaps. | Re-run |
+
+**Re-verification (results):**
+
+| Check | Predicted | Result |
+|---|---|---|
+| Unit tests before updating them | TC_008 fails, nothing else | **Exactly as predicted:** 1 failure, TC_008, at its two non-consecutive steps (7 → 0xFFFFFFFF, 0 → 5). 57/58 otherwise pass |
+| Closed loop before updating tests | 15/15, identical | 15/15 |
+| Unit tests after updating to the changed LLR | — | TC_008 rewritten (repeat, step, rejection-then-resync, wrap). New: TC_049 (LLR-004: skip, backward, reset, re-sync), TC_050 (PCF: one skipped counter rides through in Normal; an out-of-order old sample confirms the fault → Fallback, source pitch attitude). 50/50 TC (60/60 ctest) |
+| Clean reproduce | exit 0 | exit 0. Closed loop 15/15 with identical measurements; cppcheck clean; trace tool self-tests 7/7 |
+| Coverage (TC_ only) | Unchanged counts | **Prediction wrong on statements:** 120/120 (was 119/119), because the wrapped `next_seq` is a new statement. Decisions 30/30, branches 74/74, functions 22/22 unchanged. MC/DC (GCC 15, local) 74/74 |
+| Trace | 64/64, 0 gaps | 64/64, 0 gaps; 61 requirement-based tests, 71 results read |
+
+**Result:** the freshness check now enforces the written contract. A repeated, skipped,
+backward or reset counter is rejected for one frame; one skipped sample rides through;
+an old sample delivered out of order confirms a fault. Sample age is recorded as not
+applicable while ASM-12 holds. SYS-002, SYS-005, HLR-001, HLR-002 and LLR-004 remain
+`draft` pending Ishmael's re-review.

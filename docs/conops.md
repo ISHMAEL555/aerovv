@@ -4,7 +4,7 @@
 |---|---|
 | Document | CONOPS |
 | Phase | 0 |
-| Status | Rev. 4 — Safe mode renamed Fallback, fallback envelope stated (CR-004). Rev. 3 — resolved TBD values written into ASM-11, ASM-12 and §6.5–6.6; rev. 2 freshness mechanism (CR-001). Revs 2–4 self-reviewed by Claude, Ishmael review pending |
+| Status | Rev. 5 — freshness interface contract (CR-005). Rev. 4 — Safe mode renamed Fallback, fallback envelope stated (CR-004). Rev. 3 — resolved TBD values written into ASM-11, ASM-12 and §6.5–6.6; rev. 2 freshness mechanism (CR-001). Revs 2–5 self-reviewed by Claude, Ishmael review pending |
 
 This document fixes **what the system is, where it stops, what we assume about the
 world around it, and the flight condition every later analysis is linearised about**.
@@ -103,9 +103,19 @@ reference source, the autothrottle, the lateral autopilot and the PFD itself.
 | IF-07 | Displayed pitch attitude, or "removed" | Out | rad / flag | PFD |
 | IF-08 | Pitch failure flag and fault annunciation | Out | bool / enum | PFD |
 
-The freshness indication (IF-02, IF-03) is a **32-bit sample sequence counter**. The
-sensor increments it with every new sample. A sample whose counter has not changed since
-the previous frame is stale (Phase 2 decision D2, CR-001, [TBD register](tbd_register.md)).
+The freshness indication (IF-02, IF-03) is a **32-bit sample sequence counter**
+(Phase 2 decision D2, CR-001, [TBD register](tbd_register.md)). **Interface contract
+(CR-005):**
+- The sensor delivers one sample per frame and increments the counter by exactly 1 per
+  sample, wrapping from 0xFFFFFFFF to 0.
+- A sample is fresh only if its counter is the previous frame's counter + 1 (modulo
+  2³²). A repeated, skipped, backward or reset counter is rejected for that frame; the
+  next consecutive counter is fresh again.
+- **Sample age** is not checked. It is not applicable while sampling is synchronous
+  with the frame and transport latency is negligible (ASM-12). If that assumption is
+  removed, the interface needs a timestamp and the PCF an age check.
+- **Start-up:** the first sample after initialisation has no predecessor and is fresh.
+  Until a sample is accepted the controller uses the trim defaults (HLR-003).
 
 ---
 
@@ -398,4 +408,5 @@ in the [report](report.md) §7.3.
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 2: freshness = sequence counter (CR-001); §7 points to TBD register |
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 3: resolved values from the TBD register written into ASM-11, ASM-12, §6.5 and §6.6. No value changed; text only |
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 4: Safe mode renamed Fallback; §1.3 states that fallback is not a safe state and is defined only at the design point (CR-004) |
+| 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 5: freshness interface contract, sample age, start-up (CR-005) |
 | 2026-12-10 | Ishmael | Approved | Rev. 1: ASM-13 (operational limitation supporting the FHA severity classification, Phase 1 decision D2) |

@@ -23,7 +23,9 @@ bool theta_in_range(double x) {
 
 // Implements: LLR-004
 bool is_fresh(FreshnessState& state, std::uint32_t seq) {
-    const bool fresh = (!state.has_seq) || (seq != state.last_seq);
+    // Unsigned arithmetic wraps, so 0xFFFFFFFF + 1 == 0 (LLR-004).
+    const std::uint32_t next_seq = static_cast<std::uint32_t>(state.last_seq + 1U);
+    const bool fresh = (!state.has_seq) || (seq == next_seq);
     state.last_seq = seq;
     state.has_seq = true;
     return fresh;

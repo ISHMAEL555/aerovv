@@ -50,18 +50,23 @@
 - id: LLR-004
   statement: >
     is_fresh(state, seq) shall record seq in state and return true if and only if,
-    before recording, no counter had been recorded or seq differed from the recorded
-    counter.
+    before recording, no counter had been recorded or seq equalled the recorded
+    counter plus one, computed modulo 2^32.
   rationale: >
-    Sequence-counter freshness (HLR-001/002). Inequality, not "greater than", so the
-    wrap from 0xFFFFFFFF to 0 counts as fresh.
+    Sequence-counter freshness (HLR-001/002) under the interface contract of CONOPS
+    IF-02/IF-03: one sample per frame, counter +1 per sample. Modulo 2^32, so the wrap
+    from 0xFFFFFFFF to 0 counts as fresh. A repeated, skipped, backward or reset counter
+    is not fresh. The latest counter is always recorded, so the next consecutive
+    counter is fresh again (re-synchronisation). Sample age is not checked: not
+    applicable while sampling is synchronous with the frame (ASM-12). CR-005.
   parents: [HLR-001, HLR-002]
   hazards: []
   derived: false
   verification: test
   acceptance: >
-    First call fresh; same seq again not fresh; new seq fresh; 0xFFFFFFFF then 0 fresh;
-    the state always holds the latest seq.
+    First call fresh for any seq; recorded + 1 fresh; 0xFFFFFFFF then 0 fresh; a
+    repeated, skipped (+2), backward or reset counter not fresh; the state always holds
+    the latest seq, so the counter after a rejected one is fresh if it is that one + 1.
   allocation: fsw/validation::is_fresh
   status: draft
 

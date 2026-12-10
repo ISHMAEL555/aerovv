@@ -1,4 +1,4 @@
-// Software integration tests: PCF frame executive (LLR-011, LLR-021, LLR-022, LLR-023).
+// Software integration tests: PCF frame executive (LLR-004..006, LLR-011, LLR-021, LLR-022, LLR-023).
 // These drive Pcf::step frame by frame with an ideal actuator (position = previous
 // command) unless a test says otherwise.
 
@@ -156,4 +156,23 @@ TEST(Pcf, TC_046_Robustness_reset_after_faults_restores_everything) {
     EXPECT_EQ(s.de_cmd_prev, cfg::kDeTrim);
     EXPECT_EQ(s.de_expected, cfg::kDeTrim);
     EXPECT_FALSE(s.theta_latch);
+}
+
+// Verifies: LLR-004, LLR-005, LLR-006
+TEST(Pcf, TC_050_Robustness_counter_skip_rides_through_out_of_order_confirms) {
+    Pcf pcf;
+    for (std::uint32_t k = 1U; k <= 3U; ++k) {
+        run_frame(pcf, Frame{k, true, true});
+    }
+    // One skipped sample: a single rejected frame, so no mode change (2-frame rule).
+    EXPECT_EQ(run_frame(pcf, Frame{5U, true, true}).display.mode, Mode::Normal);
+    for (std::uint32_t k = 6U; k <= 12U; ++k) {
+        EXPECT_EQ(run_frame(pcf, Frame{k, true, true}).display.mode, Mode::Normal);
+    }
+    // An old sample delivered out of order rejects two frames (4, then 13 != 4 + 1),
+    // so the fault is confirmed; attitude has priority, giving Fallback (CR-005).
+    EXPECT_EQ(run_frame(pcf, Frame{4U, true, true}).display.mode, Mode::Normal);
+    const FswOutputs o = run_frame(pcf, Frame{13U, true, true});
+    EXPECT_EQ(o.display.mode, Mode::Fallback);
+    EXPECT_EQ(o.display.fault_source, FaultSource::PitchAttitude);
 }
