@@ -197,7 +197,7 @@ closed-loop plots. Never cut the trace matrix or robustness tests.
 
 ```bash
 cmake --preset default && cmake --build --preset default
-ctest --preset default --output-junit build/junit.xml
+ctest --preset default --output-junit junit.xml   # path is relative to build/default/
 cmake --preset coverage && cmake --build --preset coverage && ctest --preset coverage
 gcovr -r . --filter src/fsw --html-details build/coverage/index.html
 cppcheck --enable=all --error-exitcode=1 src/fsw
