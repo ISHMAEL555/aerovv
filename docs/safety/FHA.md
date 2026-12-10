@@ -4,7 +4,7 @@
 |---|---|
 | Document | FHA |
 | Phase | 1 |
-| Status | Reviewed — approved by Ishmael, 2026-12-10 |
+| Status | Rev. 1 — Safe mode renamed Fallback; HAZ-08 rationale no longer claims the aircraft stays near trim (CR-004). Rev. 0 approved by Ishmael, 2026-12-10; rev. 1 self-reviewed by Claude, Ishmael review pending |
 | Scope | Pitch Control Function (PCF) as bounded in [CONOPS](../conops.md) §2 |
 | Flight phase | Steady, wings-level cruise only (CONOPS §1.1) |
 
@@ -69,9 +69,9 @@ wrong thing), and for whether the crew is **made aware** (annunciated) or not.
 | HAZ-03 | FN-01 | Erroneous pitch control from invalid pitch-attitude data, unannunciated | The aircraft is driven to a wrong attitude: sustained climb (towards stall) or dive | Unaware; the display may also be misleading (HAZ-06) | Possible ground impact (ASM-13) | **Hazardous** | Can lead to loss of the aircraft, and the crew's main cue is itself corrupted | F4, F7 |
 | HAZ-04 | FN-01 | Elevator does not follow its command (jam or runaway), unannunciated | Pitch control lost or fixed at a wrong deflection | Unaware that the control law has no authority | Possible ground impact (ASM-13) | **Hazardous** | Can lead to loss of the aircraft. Annunciation at least lets the crew start emergency procedures | F5 |
 | HAZ-05 | FN-01 | Elevator command beyond safe limits | Large pitch excursion; possible stall | Large, unexpected attitude change | Possible ground impact (ASM-13) | **Hazardous** | A large excursion near the ground or into a stall can lead to loss of the aircraft | F6 |
-| HAZ-06 | FN-02 | Misleading pitch attitude displayed (invalid value shown as valid) | None directly while the PCF is controlling | Crew may act on false attitude, especially when taking over after a Safe annunciation | Possible ground impact (ASM-13) if the crew acts on it | **Hazardous** | Misleading primary attitude information at the moment the crew relies on it can lead to loss of the aircraft (ref. [2] §7.1 Hazardous iii). Worse than HAZ-07, because the crew does not know the data is wrong | F4, F7 |
+| HAZ-06 | FN-02 | Misleading pitch attitude displayed (invalid value shown as valid) | None directly while the PCF is controlling | Crew may act on false attitude, especially when taking over after a Fallback annunciation | Possible ground impact (ASM-13) if the crew acts on it | **Hazardous** | Misleading primary attitude information at the moment the crew relies on it can lead to loss of the aircraft (ref. [2] §7.1 Hazardous iii). Worse than HAZ-07, because the crew does not know the data is wrong | F4, F7 |
 | HAZ-07 | FN-02 | Loss of pitch-attitude display, annunciated (value removed, failure flag shown) | None directly | Crew knows attitude is unavailable; significant workload increase if they need to intervene | None expected | **Major** | Crew is aware and can treat the data as lost; significant workload increase (ref. [2] §7.1 Major) | F4 |
-| HAZ-08 | FN-02 | Missing or wrong mode / fault annunciation | None directly. The aircraft may be in Degraded or Safe mode without the crew knowing | Delayed corrective action | None expected directly | **Major** | In Safe mode the elevator is held at trim, so the aircraft stays near trimmed flight in calm air (ASM-09). Delay reduces safety margins significantly but does not by itself cause loss | All mode transitions |
+| HAZ-08 | FN-02 | Missing or wrong mode / fault annunciation | None directly. The aircraft may be in Degraded or Fallback mode without the crew knowing | Delayed corrective action | None expected directly | **Major** | In Fallback mode the elevator is held at trim. This is not a safe state: away from the design point the aircraft departs from trimmed flight, slowly near it (TP-005: about 0.1 °/s pitch-up after entry from a 5° climb, calm air). Delay reduces safety margins significantly; Major is kept on the basis that this departure is slow, which is only shown near the design point and within the short-period model (classification open question Q-1, CR-004) | All mode transitions |
 
 **Loss versus malfunction for the display (HAZ-06 and HAZ-07).** Losing the pitch
 display (crew aware) is classified one level lower than a misleading display (crew
@@ -165,3 +165,4 @@ mapping is checked by script at the end of Phase 1 and recorded in
 | Date | Reviewer | Result | Notes |
 |---|---|---|---|
 | 2026-12-10 | Ishmael | Approved | Phase 1 |
+| 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 1: Fallback rename; HAZ-08 rationale (CR-004, ER1-01/05). Open question Q-1: is Major still right for HAZ-08? |

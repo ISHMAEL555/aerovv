@@ -4,7 +4,7 @@
 |---|---|
 | Document | FMEA (short) |
 | Phase | 1 |
-| Status | Rev. 2 — FM-07/08 detection by the expected-position monitor (CR-003); self-reviewed by Claude, Ishmael review pending |
+| Status | Rev. 3 — Safe mode renamed Fallback (CR-004); rev. 2 expected-position monitor (CR-003). Self-reviewed by Claude, Ishmael review pending |
 | Scope | Equipment at the PCF boundary ([CONOPS](../conops.md) §2): pitch-rate gyro, attitude sensor, elevator actuator, elevator position feedback, GCS link |
 
 The [FHA](FHA.md) works **top-down**, from functions to failure conditions. This FMEA
@@ -34,18 +34,18 @@ scenarios in CLAUDE.md.
 | FM-02b | Pitch-rate gyro | Value stuck while the sequence counter keeps incrementing | Rate stuck but looks fresh | As FM-02a | HAZ-02 | **Not detectable** with the counter mechanism (decision D2) | None. Residual risk R-03 (§2) | — |
 | FM-03 | Pitch-rate gyro | Out-of-range, NaN or ±inf output | Rate unusable or corrupt | Corrupt value in the control law; possible elevator hardover | HAZ-02, HAZ-05 | Range and finiteness check, with persistence | Degraded | F3 |
 | FM-04 | Pitch-rate gyro | In-range bias or scale error | Rate slightly wrong but plausible | Damping changed; small attitude offset in Normal mode | HAZ-02 | **Not detectable** with a single gyro (ASM-10) | None. Residual risk R-02 (§2) | — |
-| FM-05 | Attitude sensor | Validity false, out-of-range, NaN/inf, or stale | No usable pitch attitude | Attitude loop acts on bad data; misleading display | HAZ-03, HAZ-06 | Validity, range, finiteness and freshness checks | Safe; pitch removed from display, failure flag shown | F4 |
+| FM-05 | Attitude sensor | Validity false, out-of-range, NaN/inf, or stale | No usable pitch attitude | Attitude loop acts on bad data; misleading display | HAZ-03, HAZ-06 | Validity, range, finiteness and freshness checks | Fallback; pitch removed from display, failure flag shown | F4 |
 | FM-06 | Attitude sensor | Slow drift (bias growing over time) | Attitude plausible but wrong | Aircraft held at a wrong attitude; display misleading | HAZ-03, HAZ-06 | **Not detectable** with a single sensor (ASM-10) | None. Residual risk R-01 (§2) | F7 |
-| FM-07 | Elevator actuator | Jam (stuck at a position) | Elevator does not move | Loss of pitch control, crew unaware | HAZ-04, HAZ-01 | Position vs expected-position miscompare (CR-003). A jam is detected once the commands would have moved a healthy actuator more than 0.10 rad away from it | Safe; fault annunciated | F5 |
-| FM-08 | Elevator actuator | Runaway or hardover | Elevator moves without or against command | Large pitch excursion | HAZ-04, HAZ-05 | Position vs expected-position miscompare (same monitor as FM-07) | Safe; fault annunciated | Covered by the F5 monitor; no separate scenario |
-| FM-09 | Elevator position feedback | Erroneous or failed position signal | Position disagrees with the real elevator | Either a false miscompare (nuisance Safe) or a masked real jam | HAZ-04, HAZ-01 | Miscompare detects the **disagreement** but cannot tell which side failed | Safe (conservative) | — |
+| FM-07 | Elevator actuator | Jam (stuck at a position) | Elevator does not move | Loss of pitch control, crew unaware | HAZ-04, HAZ-01 | Position vs expected-position miscompare (CR-003). A jam is detected once the commands would have moved a healthy actuator more than 0.10 rad away from it | Fallback; fault annunciated | F5 |
+| FM-08 | Elevator actuator | Runaway or hardover | Elevator moves without or against command | Large pitch excursion | HAZ-04, HAZ-05 | Position vs expected-position miscompare (same monitor as FM-07) | Fallback; fault annunciated | Covered by the F5 monitor; no separate scenario |
+| FM-09 | Elevator position feedback | Erroneous or failed position signal | Position disagrees with the real elevator | Either a false miscompare (nuisance Fallback) or a masked real jam | HAZ-04, HAZ-01 | Miscompare detects the **disagreement** but cannot tell which side failed | Fallback (conservative) | — |
 | FM-10 | GCS link (outside the boundary) | Link loss or frozen display data at the GCS | Display stops updating | Crew sees stale attitude and mode | HAZ-06, HAZ-08 | **Not detectable by the PCF.** The PCF only produces display data | Out of scope; link monitoring belongs to the GCS / link function | — |
 
 **F6 (large command causing saturation) is not a failure.** It is an operating
 condition: a big reference step or disturbance drives the elevator command to its
 limit. It is covered by HAZ-05 (command limiting) and by a requirement **not** to
 declare a fault on saturation alone. A healthy actuator at its limit must not trigger
-Safe mode.
+Fallback mode.
 
 ---
 
@@ -69,8 +69,8 @@ Phase 6 to show the effect, and the result is documented as "not detectable".
 | F1 | FM-01 | Degraded |
 | F2 | FM-02a | Degraded |
 | F3 | FM-03 | Degraded |
-| F4 | FM-05 | Safe; display removes pitch and shows the flag |
-| F5 | FM-07 (FM-08 shares the monitor) | Safe |
+| F4 | FM-05 | Fallback; display removes pitch and shows the flag |
+| F5 | FM-07 (FM-08 shares the monitor) | Fallback |
 | F6 | Operating condition (§1 note) | No fault; limits respected |
 | F7 | FM-06 → R-01 | Not detectable; residual risk recorded |
 
@@ -86,3 +86,4 @@ system requirement in `requirements/system.yaml`.
 | 2026-12-10 | Ishmael | Approved | Phase 1 |
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 1: FM-02a/b, R-03 (CR-001) |
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 2: expected-position miscompare (CR-003) |
+| 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 3: Safe mode renamed Fallback (CR-004) |

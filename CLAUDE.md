@@ -142,8 +142,8 @@ Statements use exactly one "shall", are atomic, verifiable and unambiguous
 | F1 | Pitch-rate dropout (validity flag false) | Detected within confirmation window → Degraded |
 | F2 | Stale pitch-rate data (frozen samples) | Detected after N cycles → Degraded |
 | F3 | Pitch-rate out of range or NaN | Rejected that cycle, persisted → Degraded |
-| F4 | Pitch-attitude invalid | Detected → Safe |
-| F5 | Elevator stuck | Command/position miscompare detected → Safe |
+| F4 | Pitch-attitude invalid | Detected → Fallback |
+| F5 | Elevator stuck | Command/position miscompare detected → Fallback |
 | F6 | Large command causing saturation | No fault declared; limits respected; saturation time logged |
 | F7 | Slow pitch-attitude bias | Documented as not detectable; residual risk recorded |
 
@@ -151,8 +151,8 @@ Every scenario also checks the display output: active mode annunciated; when pit
 attitude is invalid the pitch value is removed and a failure flag shown.
 
 Modes: **Normal** (PI pitch-attitude hold) → **Degraded** (attitude-only proportional,
-reduced gain, narrower command limit) → **Safe** (elevator to trim, fault annunciated).
-Transitions only move toward Safe and latch. No recovery mode.
+reduced gain, narrower command limit) → **Fallback** (elevator to trim, fault annunciated; not a safe state, CR-004).
+Transitions only move toward Fallback and latch. No recovery mode.
 
 ## Phases (30 hours total)
 

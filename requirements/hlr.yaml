@@ -165,33 +165,33 @@
 
 - id: HLR-010
   statement: >
-    The mode manager shall change the mode to Safe in the frame in which a
+    The mode manager shall change the mode to Fallback in the frame in which a
     pitch-attitude fault is confirmed.
   rationale: SYS-005; applies from Normal or Degraded.
   parents: [SYS-005]
   hazards: [HAZ-03]
   derived: false
   verification: test
-  acceptance: From Normal and from Degraded, a confirmed attitude fault gives Safe in the same frame.
+  acceptance: From Normal and from Degraded, a confirmed attitude fault gives Fallback in the same frame.
   allocation: fsw/mode_manager
   status: draft
 
 - id: HLR-011
   statement: >
-    The mode manager shall change the mode to Safe in the frame in which an elevator
+    The mode manager shall change the mode to Fallback in the frame in which an elevator
     fault is confirmed.
   rationale: SYS-006; applies from Normal or Degraded.
   parents: [SYS-006]
   hazards: [HAZ-04]
   derived: false
   verification: test
-  acceptance: From Normal and from Degraded, a confirmed elevator fault gives Safe in the same frame.
+  acceptance: From Normal and from Degraded, a confirmed elevator fault gives Fallback in the same frame.
   allocation: fsw/mode_manager
   status: draft
 
 - id: HLR-012
   statement: >
-    The mode manager shall never change the mode from Degraded to Normal or from Safe
+    The mode manager shall never change the mode from Degraded to Normal or from Fallback
     to any other mode.
   rationale: Latching transitions (SYS-008).
   parents: [SYS-008]
@@ -199,7 +199,7 @@
   derived: false
   verification: test
   acceptance: >
-    For every combination of fault inputs, Degraded never becomes Normal and Safe
+    For every combination of fault inputs, Degraded never becomes Normal and Fallback
     never changes.
   allocation: fsw/mode_manager
   status: draft
@@ -211,7 +211,7 @@
     before elevator before pitch rate when several are confirmed in that frame.
   rationale: >
     SYS-012 asks for the source. The priority rule is derived: it names the fault with
-    the most severe consequence (Safe-mode causes before the Degraded-mode cause).
+    the most severe consequence (Fallback-mode causes before the Degraded-mode cause).
   parents: [SYS-012]
   hazards: [HAZ-08]
   derived: false
@@ -271,13 +271,13 @@
 
 - id: HLR-017
   statement: >
-    In Safe mode, the controller shall set the elevator command to −0.1343 rad.
+    In Fallback mode, the controller shall set the elevator command to −0.1343 rad.
   rationale: SYS-007 (δe_trim, CONOPS §5.2).
   parents: [SYS-007]
   hazards: [HAZ-03, HAZ-04]
   derived: false
   verification: test
-  acceptance: In Safe mode the command equals −0.1343 rad whatever the inputs.
+  acceptance: In Fallback mode the command equals −0.1343 rad whatever the inputs.
   allocation: fsw/controller
   status: draft
 

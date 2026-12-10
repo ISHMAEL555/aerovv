@@ -88,7 +88,7 @@
 
 - id: SYS-005
   statement: >
-    The PCF shall enter Safe mode in the frame in which the pitch-attitude sample has
+    The PCF shall enter Fallback mode in the frame in which the pitch-attitude sample has
     been rejected for 2 consecutive frames, where a sample is rejected if its validity
     flag is false, its value is non-finite, its value is outside −π/2 to π/2 rad, or
     its sequence counter has not changed since the previous frame.
@@ -100,7 +100,7 @@
   derived: false
   verification: test
   acceptance: >
-    For each rejection condition (fault F4), Safe mode is active no later than 0.01 s
+    For each rejection condition (fault F4), Fallback mode is active no later than 0.01 s
     after the first rejected frame, and a single rejected frame does not change the
     mode.
   validation: analysis — FHA HAZ-03; FMEA FM-05; TBD register §2.3
@@ -108,7 +108,7 @@
   status: draft
 - id: SYS-006
   statement: >
-    The PCF shall enter Safe mode when the elevator position differs from the
+    The PCF shall enter Fallback mode when the elevator position differs from the
     position expected from the elevator commands by more than 0.10 rad for 4
     consecutive frames (0.04 s).
   rationale: >
@@ -122,7 +122,7 @@
   derived: false
   verification: test
   acceptance: >
-    With the elevator stuck (fault F5), Safe mode is active once the miscompare has
+    With the elevator stuck (fault F5), Fallback mode is active once the miscompare has
     persisted for 4 frames; with a healthy actuator anywhere in the allocated range
     (time constant 0.008176 to 0.016352 s), no elevator fault is declared.
   validation: analysis — FHA HAZ-04; FMEA FM-07, FM-08, FM-09
@@ -131,26 +131,31 @@
 
 - id: SYS-007
   statement: >
-    In Safe mode, the PCF shall command the elevator to the trim deflection
+    In Fallback mode, the PCF shall command the elevator to the trim deflection
     δe_trim = −0.1343 rad.
   rationale: >
-    At trim the aircraft stays near steady flight in calm air (ASM-09), giving the
-    crew time to act. The value is derived in CONOPS §5.2 for the trim condition
-    in ASM-02 and ASM-03.
+    Once pitch attitude or elevator authority is lost, the attitude loop cannot be
+    closed; holding the elevator at the trim deflection is the least-bad command
+    available and hands the aircraft to the remote pilot. It is not a safe state.
+    δe_trim is the trim deflection only for the design point (CONOPS §5.2: wings-level,
+    25 m/s, ISA sea level, calm air; ASM-02, ASM-03, ASM-05, ASM-09). From any other
+    condition the aircraft departs from trimmed flight (TP-005: about 0.1 °/s pitch-up
+    after entry from a 5° climb). Behaviour after entry outside the design point is
+    not established (CR-004, ER1-01, ER1-14).
   parents: []
   hazards: [HAZ-03, HAZ-04]
   derived: false
   verification: test
   acceptance: >
-    In Safe mode δe_cmd equals δe_trim (to the numerical tolerance set in Phase 2)
-    in every frame.
+    In Fallback mode δe_cmd equals δe_trim exactly (the same configured constant) in
+    every frame, whatever the inputs.
   validation: analysis — CONOPS §5.2 trim derivation; FHA HAZ-03, HAZ-04
   allocation: fsw
-  status: reviewed
+  status: draft
 
 - id: SYS-008
   statement: >
-    The PCF shall not change from Degraded mode to Normal mode, or from Safe mode to
+    The PCF shall not change from Degraded mode to Normal mode, or from Fallback mode to
     any other mode, during a flight.
   rationale: >
     An intermittent fault would otherwise cycle the aircraft between control laws,
@@ -164,7 +169,7 @@
     After a fault is injected and then removed, the PCF stays in the mode it entered.
   validation: engineering review — CONOPS §1.3 (latching transitions)
   allocation: fsw
-  status: reviewed
+  status: draft
 
 - id: SYS-009
   statement: >
@@ -189,7 +194,7 @@
     monitored inputs are valid.
   rationale: >
     Saturation is a normal operating condition (fault F6). A spurious transition to
-    Degraded or Safe would remove control capability for no reason (HAZ-01).
+    Degraded or Fallback would remove control capability for no reason (HAZ-01).
   parents: []
   hazards: [HAZ-01]
   derived: false
@@ -198,11 +203,11 @@
     During fault scenario F6 the mode remains Normal throughout.
   validation: analysis — FMEA §1 note on F6
   allocation: fsw
-  status: reviewed
+  status: draft
 
 - id: SYS-011
   statement: >
-    The PCF shall output the active mode (NORMAL, DEGRADED or SAFE) to the display
+    The PCF shall output the active mode (NORMAL, DEGRADED or FALLBACK) to the display
     in every frame.
   rationale: >
     The crew must know which control law is active in order to act in time
@@ -216,7 +221,7 @@
     every frame.
   validation: analysis — FHA HAZ-08
   allocation: fsw/display_out
-  status: reviewed
+  status: draft
 
 - id: SYS-012
   statement: >

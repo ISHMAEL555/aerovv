@@ -115,7 +115,7 @@ def plot_scenarios():
         ax[1].plot(t, [float(r["de_cmd"]) * deg for r in rows], label="δe command")
         ax[1].plot(t, [float(r["de_pos"]) * deg for r in rows], label="δe position")
         ax[1].set_ylabel("elevator [deg]"); ax[1].legend(fontsize=8)
-        ax[2].step(t, [int(r["mode"]) for r in rows], where="post", label="mode (0 Normal, 1 Degraded, 2 Safe)")
+        ax[2].step(t, [int(r["mode"]) for r in rows], where="post", label="mode (0 Normal, 1 Degraded, 2 Fallback)")
         ax[2].step(t, [0.5 * int(r["disp_pitch_fail"]) for r in rows], "--", where="post",
                    label="display pitch failure flag (0.5 = set)")
         ax[2].set_yticks([0, 0.5, 1, 2]); ax[2].set_yticklabels(["0", "0.5", "1", "2"])

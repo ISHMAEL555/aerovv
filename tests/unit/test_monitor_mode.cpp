@@ -87,8 +87,8 @@ FaultFlags flags(bool q, bool th, bool el) { return FaultFlags{q, th, el}; }
 TEST(ModeManager, TC_021_Normal_next_mode_single_faults) {
     EXPECT_EQ(next_mode(Mode::Normal, flags(false, false, false)), Mode::Normal);
     EXPECT_EQ(next_mode(Mode::Normal, flags(true, false, false)), Mode::Degraded);
-    EXPECT_EQ(next_mode(Mode::Normal, flags(false, true, false)), Mode::Safe);
-    EXPECT_EQ(next_mode(Mode::Normal, flags(false, false, true)), Mode::Safe);
+    EXPECT_EQ(next_mode(Mode::Normal, flags(false, true, false)), Mode::Fallback);
+    EXPECT_EQ(next_mode(Mode::Normal, flags(false, false, true)), Mode::Fallback);
 }
 
 // Verifies: LLR-012
@@ -98,8 +98,8 @@ TEST(ModeManager, TC_022_Robustness_next_mode_all_24_cases_never_recover) {
         for (int b = 0; b < 8; ++b) {
             const FaultFlags f = flags((b & 1) != 0, (b & 2) != 0, (b & 4) != 0);
             Mode expected = Mode::Normal;
-            if (f.pitch_attitude || f.elevator || mode == Mode::Safe) {
-                expected = Mode::Safe;
+            if (f.pitch_attitude || f.elevator || mode == Mode::Fallback) {
+                expected = Mode::Fallback;
             } else if (f.pitch_rate || mode == Mode::Degraded) {
                 expected = Mode::Degraded;
             }
@@ -114,22 +114,22 @@ TEST(ModeManager, TC_022_Robustness_next_mode_all_24_cases_never_recover) {
 TEST(ModeManager, TC_023_Normal_fault_source_single_causes) {
     EXPECT_EQ(next_fault_source(Mode::Normal, Mode::Degraded, flags(true, false, false), FaultSource::None),
               FaultSource::PitchRate);
-    EXPECT_EQ(next_fault_source(Mode::Normal, Mode::Safe, flags(false, true, false), FaultSource::None),
+    EXPECT_EQ(next_fault_source(Mode::Normal, Mode::Fallback, flags(false, true, false), FaultSource::None),
               FaultSource::PitchAttitude);
-    EXPECT_EQ(next_fault_source(Mode::Normal, Mode::Safe, flags(false, false, true), FaultSource::None),
+    EXPECT_EQ(next_fault_source(Mode::Normal, Mode::Fallback, flags(false, false, true), FaultSource::None),
               FaultSource::Elevator);
 }
 
 // Verifies: LLR-013
 TEST(ModeManager, TC_024_Robustness_fault_source_priority_and_no_change) {
-    EXPECT_EQ(next_fault_source(Mode::Normal, Mode::Safe, flags(true, true, true), FaultSource::None),
+    EXPECT_EQ(next_fault_source(Mode::Normal, Mode::Fallback, flags(true, true, true), FaultSource::None),
               FaultSource::PitchAttitude);
-    EXPECT_EQ(next_fault_source(Mode::Normal, Mode::Safe, flags(true, false, true), FaultSource::None),
+    EXPECT_EQ(next_fault_source(Mode::Normal, Mode::Fallback, flags(true, false, true), FaultSource::None),
               FaultSource::Elevator);
-    EXPECT_EQ(next_fault_source(Mode::Degraded, Mode::Safe, flags(true, true, false), FaultSource::PitchRate),
+    EXPECT_EQ(next_fault_source(Mode::Degraded, Mode::Fallback, flags(true, true, false), FaultSource::PitchRate),
               FaultSource::PitchAttitude);
     // no mode change: source unchanged even with new faults confirmed
-    EXPECT_EQ(next_fault_source(Mode::Safe, Mode::Safe, flags(true, true, true), FaultSource::Elevator),
+    EXPECT_EQ(next_fault_source(Mode::Fallback, Mode::Fallback, flags(true, true, true), FaultSource::Elevator),
               FaultSource::Elevator);
     EXPECT_EQ(next_fault_source(Mode::Degraded, Mode::Degraded, flags(true, false, false), FaultSource::PitchRate),
               FaultSource::PitchRate);

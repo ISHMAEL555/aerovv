@@ -9,7 +9,7 @@ import math
 import pytest
 
 from conftest import (ACTUATOR_MODEL_GAIN, DE_MAX, DE_TRIM, DEGRADED, DEGRADED_LIMIT, MISCOMPARE_FRAMES,
-                      MISCOMPARE_THRESHOLD, NORMAL, SAFE, SRC_ELEV, SRC_NONE, SRC_Q,
+                      MISCOMPARE_THRESHOLD, NORMAL, FALLBACK, SRC_ELEV, SRC_NONE, SRC_Q,
                       SRC_THETA, TOL_HOLD)
 
 
@@ -88,14 +88,14 @@ def test_tp004_single_frame_glitch_rides_through(run_scenario):
     assert all(m == NORMAL for m in log.mode)
 
 
-def test_tp005_attitude_invalid_safe_and_display(run_scenario):
-    """F4 attitude invalid: Safe on the 2nd frame, trim command, pitch removed from the 1st frame.
+def test_tp005_attitude_invalid_fallback_and_display(run_scenario):
+    """F4 attitude invalid: Fallback on the 2nd frame, trim command, pitch removed from the 1st frame.
 
     Verifies: SYS-005, SYS-007, SYS-012, SYS-013, HLR-002, HLR-006, HLR-010, HLR-013, HLR-017, HLR-023, HLR-024
     Procedure: TP-005
     """
     log = run_scenario("tp005_f4_theta_invalid")
-    assert_mode_change(log, 10.0, SAFE, SRC_THETA)
+    assert_mode_change(log, 10.0, FALLBACK, SRC_THETA)
     k = log.idx(10.0)
     assert all(log.de_cmd[i] == DE_TRIM for i in range(k + 1, log.n))
     assert all(log.disp_pitch_valid[i] == 1 and log.disp_pitch_fail[i] == 0 for i in range(k))
@@ -103,8 +103,8 @@ def test_tp005_attitude_invalid_safe_and_display(run_scenario):
                for i in range(k, log.n))
 
 
-def test_tp006_elevator_stuck_safe(run_scenario, metrics):
-    """F5 elevator stuck: Safe exactly when the miscompare has persisted for 4 frames (CR-003).
+def test_tp006_elevator_stuck_fallback(run_scenario, metrics):
+    """F5 elevator stuck: Fallback exactly when the miscompare has persisted for 4 frames (CR-003).
 
     Verifies: SYS-006, SYS-007, SYS-012, HLR-007, HLR-011, HLR-020
     Procedure: TP-006
@@ -121,7 +121,7 @@ def test_tp006_elevator_stuck_safe(run_scenario, metrics):
             break
     assert k_expected is not None, "stuck elevator never produced a confirmable miscompare"
     assert all(m == NORMAL for m in log.mode[:k_expected])
-    assert all(m == SAFE for m in log.mode[k_expected:])
+    assert all(m == FALLBACK for m in log.mode[k_expected:])
     assert all(s == SRC_ELEV for s in log.fault_source[k_expected:])
     metrics.update(detection_time_s=round(k_expected * 0.01 - 5.0, 2))
 
@@ -160,7 +160,7 @@ def test_tp008_slow_attitude_drift_not_detected(run_scenario, metrics):
 
 
 @pytest.mark.parametrize("scenario,mode,source", [("tp009_latch_q", DEGRADED, SRC_Q),
-                                                   ("tp009_latch_theta", SAFE, SRC_THETA)])
+                                                   ("tp009_latch_theta", FALLBACK, SRC_THETA)])
 def test_tp009_modes_latch_after_fault_clears(run_scenario, scenario, mode, source):
     """Intermittent fault (5-6 s): mode stays latched after the fault clears; attitude display stays removed.
 
@@ -169,7 +169,7 @@ def test_tp009_modes_latch_after_fault_clears(run_scenario, scenario, mode, sour
     """
     log = run_scenario(scenario)
     assert_mode_change(log, 5.0, mode, source)
-    if mode == SAFE:
+    if mode == FALLBACK:
         k = log.idx(6.0)
         assert all(log.theta_valid[i] == 1 for i in range(k, log.n))      # samples healthy again
         assert all(log.disp_pitch_valid[i] == 0 for i in range(k, log.n))  # still removed
