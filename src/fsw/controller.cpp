@@ -43,7 +43,7 @@ double compute_command(Mode mode, double theta_ref, double theta, double q, doub
     } else if (mode == Mode::Degraded) {
         u = degraded_law(theta_ref, theta);
     } else {
-        u = cfg::kDeTrim;  // Safe mode (HLR-017)
+        u = cfg::kDeTrim;  // Fallback mode (HLR-017)
     }
     return clamp(u, -cfg::kDeMax, cfg::kDeMax);
 }

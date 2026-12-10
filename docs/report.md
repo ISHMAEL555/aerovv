@@ -55,9 +55,11 @@ Source: [CONOPS](conops.md).
   companion repository, pinned commit) in wings-level cruise at 25 m/s, ISA sea level.
   The PCF holds a pitch-attitude reference using pitch attitude and pitch rate, commands
   the elevator, and drives the ground-station primary flight display.
-- **Modes.** Three modes that latch toward safety: **Normal** (PI attitude hold with
-  rate damping), **Degraded** (attitude-only proportional, reduced gain, ±4.32° band),
-  **Safe** (elevator at trim, fault annunciated).
+- **Modes.** Three modes that latch toward the more conservative one: **Normal** (PI
+  attitude hold with rate damping), **Degraded** (attitude-only proportional, reduced
+  gain, ±4.32° band), **Fallback** (elevator at trim, fault annunciated). Fallback is a
+  hand-over to the remote pilot, not a safe state: trim is right only at the design
+  point (CR-004).
 - **Trim:** α = θ = 3.062°, δe = −7.693°.
 - **Short-period mode (hand-derived):** ω_n = 10.783 rad/s, ζ = 0.4363. The simulator
   was validated against this to 0.07 % (§7).
@@ -207,7 +209,7 @@ Values printed by the tests in this run:
 | `test_tp001_nominal_steps` | max_err_after_5s_down_deg = 0.009496, max_err_after_5s_up_deg = 0.004658 |
 | `test_tp002_tp003_pitch_rate_loss_degraded[tp002_f1_q_dropout-5.0]` | degraded_band_used_rad = 0.03767, steady_error_deg = 0.1493 |
 | `test_tp002_tp003_pitch_rate_loss_degraded[tp003_f2_q_stale-5.01]` | degraded_band_used_rad = 0.03767, steady_error_deg = 0.1493 |
-| `test_tp006_elevator_stuck_safe` | detection_time_s = 0.04 |
+| `test_tp006_elevator_stuck_fallback` | detection_time_s = 0.04 |
 | `test_tp007_large_command_saturates_without_fault` | error_after_recovery_deg = 0.004132, saturated_frames = 36, saturation_time_s = 0.36 |
 | `test_tp008_slow_attitude_drift_not_detected` | sensor_bias_at_end_deg = 5, true_attitude_error_at_end_deg = -4.998 |
 | `test_tp011_fast_actuator_no_false_miscompare` | max_position_minus_expected_rad = 0.1306, saturated_frames = 42 |
@@ -235,6 +237,7 @@ Source: [change_log.md](change_log.md).
 | CR-001 | Phase 2 TBD values into SYS | Values only |
 | CR-002 | Phase 4 TBD values into SYS | Values only |
 | CR-003 | Expected-position elevator monitor | The exercise: a weakness found by analysis |
+| CR-004 | Safe mode renamed Fallback; safe-state claims removed | From external review 01 ([dispositions](reviews/external_review_01.md)) |
 
 **CR-003 in detail:**
 - **Impact analysis before editing.** It listed 8 requirements to change and 1 to add,
@@ -256,7 +259,7 @@ Source: [change_log.md](change_log.md).
 | 6 | 6 | TP-003 expected Degraded one frame early | Test expectation wrong (the sample frozen at onset is fresh). FSW correct; test fixed |
 | 7 | 7 | Stale profile data after CR-003 (libgcov warnings) | Re-measured from clean counters; same result |
 | 8 | 8 | CI coverage step failed: gcovr picked up CMake's compiler-id `.gcno` (CI CMake version only) | Search path restricted to `src/fsw` objects; identical numbers |
-| 9 | 9 | Plot of TP-005: after Safe is entered from a 5° climb attitude, the true pitch drifts up at about 0.1 °/s (trim elevator is set for level flight, and a climb needs less lift) | Consistent with the FHA HAZ-08 rationale that the crew has time to act, but the constant-speed model cannot show the phugoid that would follow. Recorded as a limitation (§10) |
+| 9 | 9 | Plot of TP-005: after Fallback is entered from a 5° climb attitude, the true pitch drifts up at about 0.1 °/s (trim elevator is set for level flight, and a climb needs less lift) | Shows that fallback is not a safe state. Originally read as consistent with the FHA HAZ-08 rationale; external review 01 challenged that rationale and CR-004 removed it. The constant-speed model cannot show the phugoid that would follow. Recorded as a limitation (§10) |
 
 No product defect was found in testing, so no problem reports were raised. All
 deviations were in test design, in the first control design, or in the monitor design
@@ -276,8 +279,8 @@ deviations were in test design, in the first control design, or in the monitor d
 - attitude sensor noise-free (no sourced value);
 - no actuator rate limit;
 - calm air;
-- Safe-mode behaviour beyond a few seconds is not represented (no speed change), so
-  the slow pitch drift seen after Safe (finding 9) is only indicative.
+- Fallback-mode behaviour beyond a few seconds is not represented (no speed change), so
+  the slow pitch drift seen after Fallback (finding 9) is only indicative.
 
 **Process gaps against a real Level B programme (PSAC):**
 - no independence: one author, self-reviews from Phase 2 on, Ishmael's review pending;

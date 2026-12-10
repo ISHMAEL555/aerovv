@@ -11,7 +11,7 @@ namespace aerovv::fsw::cfg {
 // Frame period, s. TBD register §2.1 (100 Hz, decision D1); HLR-026.
 constexpr double kFramePeriod = 0.01;
 
-// Trim, CONOPS §5.2-5.3. Safe-mode command (SYS-007, HLR-017) and initial values (LLR-023).
+// Trim, CONOPS §5.2-5.3. Fallback-mode command (SYS-007, HLR-017) and initial values (LLR-023).
 constexpr double kThetaTrim = 0.05344;   // rad
 constexpr double kDeTrim = -0.1343;      // rad
 

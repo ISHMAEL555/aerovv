@@ -19,7 +19,7 @@ struct FswInputs {
     double de_pos;        // IF-04, rad
 };
 
-enum class Mode : std::uint8_t { Normal, Degraded, Safe };
+enum class Mode : std::uint8_t { Normal, Degraded, Fallback };
 
 enum class FaultSource : std::uint8_t { None, PitchRate, PitchAttitude, Elevator };
 

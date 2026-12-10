@@ -172,8 +172,8 @@
 # ---------------------------------------------------------------- mode_manager
 - id: LLR-012
   statement: >
-    next_mode(mode, faults) shall return Safe if the pitch-attitude or elevator fault
-    is confirmed or mode is Safe; otherwise Degraded if the pitch-rate fault is
+    next_mode(mode, faults) shall return Fallback if the pitch-attitude or elevator fault
+    is confirmed or mode is Fallback; otherwise Degraded if the pitch-rate fault is
     confirmed or mode is Degraded; otherwise Normal.
   rationale: >
     Transition rules and latching in one function (HLR-009, HLR-010, HLR-011,
@@ -200,7 +200,7 @@
   verification: test
   acceptance: >
     No mode change → unchanged; each single cause → its source; simultaneous causes →
-    the prioritised source; Degraded → Safe by attitude → PitchAttitude.
+    the prioritised source; Degraded → Fallback by attitude → PitchAttitude.
   allocation: fsw/mode_manager::next_fault_source
   status: draft
 
@@ -265,14 +265,14 @@
 - id: LLR-018
   statement: >
     compute_command(mode, ...) shall return clamp(L, −DE_MAX, DE_MAX), where L is
-    normal_law in Normal, degraded_law in Degraded and DE_TRIM in Safe.
+    normal_law in Normal, degraded_law in Degraded and DE_TRIM in Fallback.
   rationale: HLR-014, HLR-015, HLR-017, HLR-018 (final limit applies in every mode).
   parents: [HLR-014, HLR-015, HLR-017, HLR-018]
   hazards: []
   derived: false
   verification: test
   acceptance: >
-    Each mode selects its law; Safe returns DE_TRIM for any inputs; the output never
+    Each mode selects its law; Fallback returns DE_TRIM for any inputs; the output never
     exceeds ±DE_MAX.
   allocation: fsw/controller::compute_command
   status: draft

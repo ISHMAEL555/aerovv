@@ -4,7 +4,7 @@
 |---|---|
 | Document | CONOPS |
 | Phase | 0 |
-| Status | Rev. 3 — resolved TBD values written into ASM-11, ASM-12 and §6.5–6.6; rev. 2 freshness mechanism (CR-001). Revs 2–3 self-reviewed by Claude, Ishmael review pending |
+| Status | Rev. 4 — Safe mode renamed Fallback, fallback envelope stated (CR-004). Rev. 3 — resolved TBD values written into ASM-11, ASM-12 and §6.5–6.6; rev. 2 freshness mechanism (CR-001). Revs 2–4 self-reviewed by Claude, Ishmael review pending |
 
 This document fixes **what the system is, where it stops, what we assume about the
 world around it, and the flight condition every later analysis is linearised about**.
@@ -40,17 +40,21 @@ climb, descent, turns and landing are out of scope.
 ### 1.3 Degraded and failure operation
 
 The PCF monitors its inputs and the elevator. When it detects a fault it moves to a
-more conservative mode. **Transitions only move toward Safe, and they latch.** There is
+more conservative mode. **Transitions only move toward Fallback, and they latch.** There is
 no automatic recovery.
 
 | Situation (examples) | Mode | What the aircraft does | What the remote pilot sees |
 |---|---|---|---|
 | All inputs valid | Normal | PI attitude hold with rate damping | Mode NORMAL, pitch attitude shown |
 | Pitch rate lost, stale or out of range | Degraded | Attitude-only proportional control, reduced gain, narrower elevator command limit | Mode DEGRADED annunciated |
-| Pitch attitude invalid, or elevator does not follow its command | Safe | Elevator commanded to trim (Section 5) | Mode SAFE, fault annunciated; if attitude is invalid the pitch value is removed and a failure flag is shown |
+| Pitch attitude invalid, or elevator does not follow its command | Fallback | Elevator commanded to trim (Section 5). Not a safe state: trim is only right at the design point, and the aircraft departs from it elsewhere | Mode FALLBACK, fault annunciated; if attitude is invalid the pitch value is removed and a failure flag is shown |
 
-What the remote pilot does after a Safe annunciation (manual takeover, return home) is
-an operational procedure **outside this system's boundary**.
+What the remote pilot does after a Fallback annunciation (manual takeover, return home) is
+an operational procedure **outside this system's boundary**. Fallback mode is a
+hand-over to the pilot, not a protected state: its command (δe_trim) is defined only for
+the design point (Section 5: ASM-02, ASM-03, ASM-05, ASM-09). From any other condition
+the aircraft departs from trimmed flight, and how it behaves after that is not
+established by this project (CR-004).
 
 The display behaviour is part of the safety argument, not a cosmetic feature. **The PFD
 must never show a pitch value the PCF knows is invalid.** Misleading data on a display
@@ -95,7 +99,7 @@ reference source, the autothrottle, the lateral autopilot and the PFD itself.
 | IF-03 | Pitch rate q_meas + validity flag + freshness indication | In | rad/s, bool | Pitch-rate gyro |
 | IF-04 | Elevator position δe_pos | In | rad | Elevator actuator feedback |
 | IF-05 | Elevator command δe_cmd | Out | rad | Elevator actuator |
-| IF-06 | Active mode (NORMAL / DEGRADED / SAFE) | Out | enum | PFD |
+| IF-06 | Active mode (NORMAL / DEGRADED / FALLBACK) | Out | enum | PFD |
 | IF-07 | Displayed pitch attitude, or "removed" | Out | rad / flag | PFD |
 | IF-08 | Pitch failure flag and fault annunciation | Out | bool / enum | PFD |
 
@@ -214,7 +218,7 @@ Since γ = 0, θ_trim = α_trim = 0.053441 rad (3.062°), and q_trim = 0.
 |---|---|---|
 | V | 25 m/s | ASM-02 |
 | α_trim = θ_trim | 0.05344 rad (3.062°) | Far below the stall-blend angle α₀ = 0.47 rad (26.9°) in ref. [2] |
-| δe_trim | −0.1343 rad (−7.693°) | Trailing-edge up. This is the **Safe-mode elevator command** (Section 1.3) |
+| δe_trim | −0.1343 rad (−7.693°) | Trailing-edge up. This is the **Fallback-mode elevator command** (Section 1.3) |
 | q_trim | 0 | Steady |
 
 **Sanity checks:**
@@ -393,4 +397,5 @@ in the [report](report.md) §7.3.
 | 2026-12-10 | Ishmael | Approved | Phase 0 exit criterion met |
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 2: freshness = sequence counter (CR-001); §7 points to TBD register |
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 3: resolved values from the TBD register written into ASM-11, ASM-12, §6.5 and §6.6. No value changed; text only |
+| 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 4: Safe mode renamed Fallback; §1.3 states that fallback is not a safe state and is defined only at the design point (CR-004) |
 | 2026-12-10 | Ishmael | Approved | Rev. 1: ASM-13 (operational limitation supporting the FHA severity classification, Phase 1 decision D2) |

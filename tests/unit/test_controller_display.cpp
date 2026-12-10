@@ -99,12 +99,12 @@ TEST(Controller, TC_033_Normal_compute_command_selects_law_per_mode) {
     double i1 = 0.0, i2 = 0.0;
     EXPECT_EQ(compute_command(Mode::Normal, 0.07, 0.05, 0.1, i1), normal_law(0.07, 0.05, 0.1, i2));
     EXPECT_EQ(compute_command(Mode::Degraded, 0.07, 0.05, 0.1, i1), degraded_law(0.07, 0.05));
-    EXPECT_EQ(compute_command(Mode::Safe, 0.07, 0.05, 0.1, i1), cfg::kDeTrim);
+    EXPECT_EQ(compute_command(Mode::Fallback, 0.07, 0.05, 0.1, i1), cfg::kDeTrim);
 }
 
 // Verifies: LLR-018
 TEST(Controller, TC_034_Robustness_compute_command_limited_in_every_mode) {
-    for (const Mode m : {Mode::Normal, Mode::Degraded, Mode::Safe}) {
+    for (const Mode m : {Mode::Normal, Mode::Degraded, Mode::Fallback}) {
         for (const double e : {-3.0, 3.0}) {
             for (const double q : {-4.3, 4.3}) {
                 double integral = 0.0;
@@ -116,7 +116,7 @@ TEST(Controller, TC_034_Robustness_compute_command_limited_in_every_mode) {
     }
     double integral = 0.0;
     EXPECT_EQ(compute_command(Mode::Normal, 1.5, -1.5, 4.0, integral), -cfg::kDeMax);
-    EXPECT_EQ(compute_command(Mode::Safe, 1.5, -1.5, 4.0, integral), cfg::kDeTrim);
+    EXPECT_EQ(compute_command(Mode::Fallback, 1.5, -1.5, 4.0, integral), cfg::kDeTrim);
 }
 
 // Verifies: LLR-019
@@ -149,7 +149,7 @@ TEST(Display, TC_037_Normal_valid_pitch_shown) {
 TEST(Display, TC_038_Robustness_rejected_or_latched_pitch_removed) {
     const double nan = std::numeric_limits<double>::quiet_NaN();
     for (const auto& [accepted, latched] : {std::pair{false, false}, std::pair{true, true}, std::pair{false, true}}) {
-        const DisplayOutput d = make_display(Mode::Safe, FaultSource::PitchAttitude, accepted, nan, latched);
+        const DisplayOutput d = make_display(Mode::Fallback, FaultSource::PitchAttitude, accepted, nan, latched);
         EXPECT_FALSE(d.pitch_valid);
         EXPECT_EQ(d.pitch, 0.0);   // the NaN sample is never copied
         EXPECT_TRUE(d.pitch_fail);

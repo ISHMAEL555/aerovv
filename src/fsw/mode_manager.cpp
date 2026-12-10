@@ -4,8 +4,8 @@ namespace aerovv::fsw {
 
 // Implements: LLR-012
 Mode next_mode(Mode mode, const FaultFlags& faults) {
-    if (faults.pitch_attitude || faults.elevator || (mode == Mode::Safe)) {
-        return Mode::Safe;
+    if (faults.pitch_attitude || faults.elevator || (mode == Mode::Fallback)) {
+        return Mode::Fallback;
     }
     if (faults.pitch_rate || (mode == Mode::Degraded)) {
         return Mode::Degraded;

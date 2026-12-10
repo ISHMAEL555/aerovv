@@ -100,3 +100,49 @@ the same numbers with no warnings.
 
 **Result:** sensitivity improved 3.6× (0.36 → 0.10 rad); detection 0.10 → 0.04 s. A new
 derived allocation (τ lower bound) has been placed on the actuator supplier.
+
+---
+
+## CR-004 — Rename Safe mode to Fallback mode; remove safe-state claims
+
+| Field | Content |
+|---|---|
+| Date | 2026-12-10 |
+| Raised by | External review 01: ER1-01, ER1-05, ER1-14, ER1-16 ([register](reviews/external_review_01.md)) |
+| Reason | Commanding the elevator to trim is not a safe state. It is the trim deflection for one condition (wings-level, 25 m/s, ISA sea level, calm air). From any other condition the aircraft departs from trimmed flight; report finding 9 already shows a pitch-up drift of about 0.1 °/s after entry from a 5° climb. The name "Safe" and two rationales (SYS-007, FHA HAZ-08) claimed more than the evidence supports. |
+| Change | (1) The mode is renamed **Fallback** everywhere it is live (code, tests, requirements, CONOPS, FHA, FMEA, procedures, report, CLAUDE.md). Historical records (phase log, CR-001..003, earlier review records) keep the name used at the time. (2) SYS-007 rationale rewritten: fallback is the least-bad response once attitude or elevator authority is lost, valid only at the design point, and it hands the aircraft to the remote pilot. (3) SYS-007 acceptance: the dangling "numerical tolerance set in Phase 2" (never set) replaced by an exact-equality criterion, which is what TC tests already check. (4) FHA HAZ-08 rationale no longer claims the aircraft stays near trimmed flight. No behaviour changes. |
+| Requirements affected | SYS-005, 006, 007, 008, 010, 011; HLR-010, 011, 012, 013, 017; LLR-012, 013, 018. All to `draft` (SYS-007, 008, 010, 011 were `reviewed`). |
+
+**Impact analysis** (done before changing anything):
+
+| Item | Impact | Action |
+|---|---|---|
+| Hazards / FHA | No hazard added or removed. HAZ-08's Major classification was justified by the removed claim; the new rationale rests on the slow drift measured in TP-005. **Open question Q-1 for Ishmael:** is Major still right for HAZ-08 without the "stays near trim" argument? | FHA rev. 1 (wording); classification unchanged pending Q-1 |
+| FMEA | Wording only (FM-05/07/09, §3). | FMEA rev. 3 |
+| CONOPS | Mode table, IF-06 values, trim table; add the fallback envelope. | CONOPS rev. 4 |
+| Code | `Mode::Safe` → `Mode::Fallback` (types.hpp, mode_manager.cpp, controller.cpp comment, config.hpp comment). Enum value 2 unchanged, so the sim CSV log format is unchanged. | Renamed |
+| Unit tests | Mechanical rename of `Mode::Safe` in 4 files. **Prediction:** no assertion changes; 48/48 pass. | Renamed |
+| Closed-loop tests | `SAFE` constant and two test names (`..._safe...` → `..._fallback...`). **Prediction:** 15/15 pass with identical measurements. | Renamed |
+| Procedures | TP-005, TP-006, TP-009 wording. | Updated |
+| Coverage | **Prediction:** unchanged (119/119, 30/30, 74/74, 22/22); no statement or decision changes. | Re-measure |
+| Trace | Same IDs and links; two closed-loop test names change. **Prediction:** 64/64, 0 gaps. | Re-run |
+| Report | Prose, findings 9 and limitations; generated tables change only in the two test names. | Updated, regenerated |
+
+**Re-verification (results)**, from `rm -rf build && ./tools/reproduce.sh` (exit 0):
+
+| Check | Predicted | Result |
+|---|---|---|
+| Build, `-Werror` | Clean | Clean |
+| Unit tests | 48/48, no assertion changes | 48/48 (58/58 with MV_ and AN_). No assertion was changed, only the enum name |
+| Closed loop | 15/15, identical measurements | 15/15; every measured value identical |
+| Coverage (TC_ only) | Unchanged | Statements 119/119, decisions 30/30, branches 74/74, functions 22/22 |
+| cppcheck | Clean | Clean |
+| Trace | 64/64, 0 gaps | 64/64, 0 gaps |
+| Report generated sections | Only test names change | One test name changed (`test_tp006_elevator_stuck_fallback`). The prediction said two; the TP-005 test reports no measurements, so its name does not appear in the generated tables |
+| Leftover wording | None in live documents | `git grep` finds "Safe" only in historical records, this CR and the new "not a safe state" statements |
+
+**Result:** the mode is named for what it does. SYS-007 states the fallback envelope and
+no longer claims safety; its acceptance criterion is now exact equality instead of an
+undefined tolerance. Behaviour, coverage and trace are unchanged. SYS-005..008, 010,
+011 and the affected HLR/LLR are `draft` pending Ishmael's re-review. **Open: Q-1**
+(HAZ-08 classification).

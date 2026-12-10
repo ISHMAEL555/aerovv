@@ -54,7 +54,7 @@ TEST(Pcf, TC_040_Robustness_miscompare_needs_four_consecutive_frames) {
     EXPECT_EQ(step_with_pos(5U, far).display.mode, Mode::Normal);
     EXPECT_EQ(step_with_pos(6U, far).display.mode, Mode::Normal);                      // third in a row
     const FswOutputs o = step_with_pos(7U, far);                                       // fourth in a row
-    EXPECT_EQ(o.display.mode, Mode::Safe);
+    EXPECT_EQ(o.display.mode, Mode::Fallback);
     EXPECT_EQ(o.display.fault_source, FaultSource::Elevator);
 }
 
@@ -89,8 +89,8 @@ TEST(Pcf, TC_043_Normal_same_frame_reaction_to_confirmed_fault) {
     run_frame(pcf, Frame{1U, true, true});
     run_frame(pcf, Frame{2U, false, true});            // first rejected attitude frame
     const FswOutputs o = run_frame(pcf, Frame{3U, false, true});  // confirmation frame
-    EXPECT_EQ(o.display.mode, Mode::Safe);              // display already shows Safe
-    EXPECT_EQ(o.de_cmd, cfg::kDeTrim);                  // command already the Safe law
+    EXPECT_EQ(o.display.mode, Mode::Fallback);              // display already shows Fallback
+    EXPECT_EQ(o.de_cmd, cfg::kDeTrim);                  // command already the Fallback law
     EXPECT_EQ(o.display.fault_source, FaultSource::PitchAttitude);
 }
 
@@ -139,7 +139,7 @@ TEST(Pcf, TC_046_Robustness_reset_after_faults_restores_everything) {
         const FswInputs in{0.3, {0.2, k > 3U, k}, {0.5, false, k}, 0.7};
         pcf.step(in);
     }
-    ASSERT_EQ(pcf.state().mode, Mode::Safe);
+    ASSERT_EQ(pcf.state().mode, Mode::Fallback);
     pcf.reset();
     const PcfState& s = pcf.state();
     EXPECT_EQ(s.mode, Mode::Normal);

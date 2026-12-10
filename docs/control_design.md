@@ -20,7 +20,7 @@ e = θ_ref − θ.
 |---|---|
 | Normal | δe = δe_trim − Kp·e − Ki·∫e + Kq·q (integral by forward Euler at T = 0.01 s, with anti-windup, LLR-016) |
 | Degraded | δe = δe_trim − Kp_d·e, clamped to δe_trim ± band (no pitch rate) |
-| Safe | δe = δe_trim |
+| Fallback | δe = δe_trim |
 | All | final clamp to ±0.7854 rad |
 
 The trim feed-forward δe_trim means the integrator only has to remove small residuals.
