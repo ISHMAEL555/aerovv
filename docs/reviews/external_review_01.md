@@ -1,0 +1,57 @@
+# External review 01 — dispositions
+
+| Item | Value |
+|---|---|
+| Source | [external_review_01_source.md](external_review_01_source.md), verbatim as received (commit `c340d18`) |
+| Findings | 25. Tracked as ER1-01..ER1-25 so they do not collide with change requests (CR-nnn); the reviewer's own number is kept in its own column |
+| Assessment | Each finding checked against the repo by Claude, with file/line evidence and a recommended disposition (2026-12-10) |
+| Dispositions | Decided by Ishmael, 2026-12-10: all as recommended |
+| Status | Open. Each row closes when the work it becomes is merged and re-verified |
+
+## 1. Register
+
+Disposition: **A** = Accept, **PA** = Partially accept, **R** = Reject.
+
+| ER1 | Reviewer ID | Finding (short) | Disposition | Rationale | Becomes |
+|---|---|---|---|---|---|
+| ER1-01 | CR-01 | Safe mode is not inherently a safe state | A | Trim elevator is right only for the trim condition; SYS-007 rationale and FHA HAZ-08 claim the aircraft "stays near" trimmed flight, and report finding 9 already shows a drift from a climb | CR-004 (a) |
+| ER1-02 | CR-02 | Reassess classifications that rely on sparsely populated areas | PA | Reliance is already explicit and flagged (FHA §2, ASM-13). Keep the classification; add a written sensitivity: what changes (Catastrophic, DAL A, affected SYS) if ASM-13 is removed | FHA revision, planned after (d); no requirement change |
+| ER1-03 | CR-03 | Counter inequality is the only freshness check | PA | Accurate: any counter change is accepted, so backward jumps or replays pass. Add an interface contract and a progression check (counter must advance by exactly 1). Sample age stays N/A while synchronous sampling (ASM-12) holds | CR-005 (b) |
+| ER1-04 | CR-04 | Actuator monitor detection coverage and false-alarm performance | A | False alarms only shown in nominal runs at the two τ ends; detection only for a jam at its current position; the undetectable band (jam within 0.10 rad of expected) is named but not measured | CR-007 (d) for the false-alarm check over all nominal runs; CR-008 (planned) for detection coverage with ER1-13 |
+| ER1-05 | CR-05 | Remove claims that fixed trim guarantees safety | PA | No "guarantee" wording exists; the two benign-trim claims under ER1-01 are the same issue | CR-004 (a) |
+| ER1-06 | CR-06 | Validate beyond 25 m/s | PA | Declare the envelope as the single trim point and record it as a limitation. Multi-point validation needs new trim derivations per speed: out of scope | CONOPS revision, planned after (d) |
+| ER1-07 | CR-07 | Parameter sweeps | PA | Sweep actuator τ and sensor latency with the existing analysis harness. Airspeed, density and CG sweeps depend on ER1-06 and are deferred | New analysis test, planned after (d) |
+| ER1-08 | CR-08 | Actuator rate limit and saturation recovery | A | No rate limit is modelled (ASM-12). The rate value must be sourced or allocated (rule 3) before F6 is re-run | CR-006 (c) |
+| ER1-09 | CR-09 | Attitude-sensor noise, bias, drift, latency | PA | Drift exists (F7). Add constant bias and latency as scenario parameters. Noise stays zero until a sourced value exists (rule 3) | Sim and scenario work, planned after (d), with ER1-20 |
+| ER1-10 | CR-10 | Overshoot, peak pitch rate, control effort, saturation time | A | Saturation time is already measured (TP-007); add the other metrics to the closed-loop reports | Test and report tooling, planned after (d) |
+| ER1-11 | CR-11 | Attitude/rate consistency residual | PA | Most valuable finding: could detect F7 drift (R-01) and gyro bias (R-02), but cannot isolate which sensor failed. Accepted as an analysis study; a monitor would be a later CR | Analysis study, planned after (d) |
+| ER1-12 | CR-12 | Isolate actuator from position-feedback failure | R | Already addressed: FMEA FM-09 records that the monitor cannot tell which side failed and takes the conservative response. Isolation needs a second position sensor or a plant model: a design change, not a correction | — |
+| ER1-13 | CR-13 | SYS-006: fault classes, detection latency, false-alarm criteria | A | Threshold, persistence and a no-false-alarm acceptance exist; fault classes are not named and latency is stated only for F5. Latency to be stated from the time the miscompare first exceeds the threshold | CR-008 (planned) |
+| ER1-14 | CR-14 | SYS-007: define fallback behaviour and envelope | A | Also fixes a dangling reference in its acceptance ("tolerance set in Phase 2", never set) | CR-004 (a) |
+| ER1-15 | CR-15 | SYS-002/005 timing, freshness, startup semantics | PA | Timing and confirmation are already explicit (2 frames, within 0.01 s). Freshness wording follows ER1-03; startup is defined only at HLR level (HLR-003, HLR-008) | CR-005 (b) |
+| ER1-16 | CR-16 | Update affected derived requirements | A | Handled inside each CR's impact analysis | CR-004 (a), CR-005 (b) |
+| ER1-17 | CR-17 | LLRs: counter rollover, discontinuity, sample age | PA | Rollover is already defined and tested (LLR-004). Add discontinuity handling; state sample age as N/A with its justification | CR-005 (b) |
+| ER1-18 | CR-18 | Fault-mode-to-verification coverage | A | FMEA §3 maps scenarios to failure modes by hand; the trace tool does not check it. Generate an FM → scenario → test → result matrix | Trace tool, planned after (d) |
+| ER1-19 | CR-19 | Stuck at arbitrary position, runaway, feedback faults | A | The only actuator fault freezes the elevator at its current position | CR-007 (d) |
+| ER1-20 | CR-20 | Gyro bias, scale factor, live-counter freeze, attitude drift | A | Drift exists (TP-008); the rest are documented as undetectable (R-02, R-03) but their effect is not measured. Add "not detected" scenarios that quantify them | Scenario work, planned after (d), with ER1-09 |
+| ER1-21 | CR-21 | Simultaneous faults and mode priority | A | Priority is unit-tested (TC_024) but not closed-loop | CR-007 (d) |
+| ER1-22 | CR-22 | Fallback entry from high pitch rate and off-trim | A | TP-005 enters from a 5° climb attitude; high pitch rate is not tested | CR-007 (d) |
+| ER1-23 | CR-23 | Monte Carlo uncertainty analysis | R | Out of scope for this project; the targeted sweeps of ER1-07 cover the main uncertainties | — |
+| ER1-24 | CR-24 | Reproducible artifacts supporting coverage claims | PA | Each CI run uploads the evidence, but it expires after the default 90 days and there is no release. Tag a release with the evidence attached | Release, planned after (d) |
+| ER1-25 | CR-25 | Distinguish demonstration coverage from DO-178C compliance | R | Already addressed: README and report disclaimer, PSAC "does not claim compliance", MC/DC documented as "a local demonstration and not a CI gate" | — |
+
+## 2. Implementation order
+
+Agreed order for the requirement-changing work, one commit each, stopping for review
+after each:
+
+1. **CR-004 (a):** rename Safe mode to Fallback mode and remove safe-state wording.
+2. **CR-005 (b):** freshness interface contract and progression check, plus tests.
+3. **CR-006 (c):** actuator rate limit in the sim, F6 re-run. Blocked until the rate
+   value is sourced or allocated.
+4. **CR-007 (d):** new scenarios (arbitrary-position jam, runaway, feedback fault,
+   simultaneous faults, fallback entry from off-trim and high pitch rate) and a
+   false-alarm check over all nominal runs.
+
+The remaining accepted items (ER1-02, 04 detection part, 06, 07, 09, 10, 11, 13, 18,
+20, 24) are planned after (d); their order is still to be agreed.
