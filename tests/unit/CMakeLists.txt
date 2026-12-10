@@ -13,6 +13,11 @@ FetchContent_MakeAvailable(googletest)
 
 include(GoogleTest)
 
-add_executable(unit_tests test_placeholder.cpp)
-target_link_libraries(unit_tests PRIVATE GTest::gtest_main)
+# Requirement-based unit and software-integration tests of src/fsw (LLR level).
+add_executable(unit_tests
+  test_validation.cpp
+  test_monitor_mode.cpp
+  test_controller_display.cpp
+  test_pcf.cpp)
+target_link_libraries(unit_tests PRIVATE aerovv_fsw GTest::gtest_main)
 gtest_discover_tests(unit_tests)
