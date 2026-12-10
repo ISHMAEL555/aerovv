@@ -4,7 +4,7 @@
 |---|---|
 | Document | CONOPS |
 | Phase | 0 |
-| Status | Draft — awaiting review by Ishmael |
+| Status | Reviewed — approved by Ishmael, 2026-12-10 |
 
 This document fixes **what the system is, where it stops, what we assume about the
 world around it, and the flight condition every later analysis is linearised about**.
@@ -380,4 +380,4 @@ integration method and step size, not picked to make the test pass.
 
 | Date | Reviewer | Result | Notes |
 |---|---|---|---|
-| — | Ishmael | Pending | Phase 0 exit criterion |
+| 2026-12-10 | Ishmael | Approved | Phase 0 exit criterion met |
