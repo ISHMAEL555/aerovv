@@ -39,7 +39,7 @@ jobs:
           cmake --preset coverage && cmake --build --preset coverage -j
           ctest --preset coverage
           mkdir -p build/coverage
-          gcovr -r . --filter src/fsw --object-directory build/coverage-build --decisions \
+          gcovr -r . build/coverage-build/src/fsw --filter src/fsw --decisions \
             --exclude-unreachable-branches --exclude-throw-branches \
             --html-details build/coverage/index.html --json-summary build/coverage/summary.json \
             --txt build/coverage/summary.txt
