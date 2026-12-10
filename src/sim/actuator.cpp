@@ -2,11 +2,11 @@
 
 namespace aerovv::sim {
 
-double actuator_rate(double de_pos, double de_cmd, bool stuck) {
+double actuator_rate(double de_pos, double de_cmd, bool stuck, double tau) {
     if (stuck) {
         return 0.0;
     }
-    return (de_cmd - de_pos) / kActuatorTau;
+    return (de_cmd - de_pos) / tau;
 }
 
 double apply_stops(double de_pos) {

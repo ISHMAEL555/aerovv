@@ -26,10 +26,11 @@ void Pcf::reset() {
     s_.theta_held = cfg::kThetaTrim;
     s_.ref_held = cfg::kThetaTrim;
     s_.de_cmd_prev = cfg::kDeTrim;
+    s_.de_expected = cfg::kDeTrim;
     s_.theta_latch = false;
 }
 
-// Implements: LLR-011, LLR-021, LLR-022
+// Implements: LLR-011, LLR-021, LLR-022, LLR-024
 FswOutputs Pcf::step(const FswInputs& in) {
     // 1. validation
     const bool q_ok = accept_q(in.q, s_.q_fresh);
@@ -38,8 +39,9 @@ FswOutputs Pcf::step(const FswInputs& in) {
     s_.theta_held = hold_value(theta_ok, in.theta.value, s_.theta_held);
     s_.ref_held = select_reference(in.theta_ref, s_.ref_held);
 
-    // 2. monitoring
-    const bool miscompare = miscompare_frame(in.de_pos, s_.de_cmd_prev);
+    // 2. monitoring (expected position after last frame's command, CR-003)
+    s_.de_expected = expected_position_update(s_.de_expected, s_.de_cmd_prev);
+    const bool miscompare = miscompare_frame(in.de_pos, s_.de_expected);
     const FaultFlags faults{persistence_update(s_.q_count, !q_ok, cfg::kNConfirm),
                             persistence_update(s_.theta_count, !theta_ok, cfg::kNConfirm),
                             persistence_update(s_.elevator_count, miscompare, cfg::kMiscompareFrames)};

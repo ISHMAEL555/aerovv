@@ -69,7 +69,7 @@ TEST(Model, MV_002_short_period_free_response) {
     std::vector<double> x;
     for (int i = 0; i < 3000; ++i) {
         x.push_back(s.plant.alpha - alpha_trim);
-        integrate(s, de_trim, true, kSubstep);
+        integrate(s, de_trim, true, kSubstep, kActuatorTau);
     }
     std::vector<double> crossings;  // times of zero crossings
     std::vector<double> extrema;    // |x| at extrema (parabolic interpolation)
@@ -107,7 +107,7 @@ TEST(Model, MV_003_elevator_step_steady_state) {
     // flight path angle drifts and the gravity term m g cos(gamma), whose slope is zero
     // in the linearisation, adds an error that grows with step * t^2 (measured 0.67 %
     // at 6 s, 0.065 % at 2 s; Phase 3 log, first-run failure of this test).
-    integrate(s, s.de, true, 2.0);
+    integrate(s, s.de, true, 2.0, kActuatorTau);
     const double a_gain = (s.plant.alpha - alpha_trim) / step;
     const double q_gain = s.plant.q / step;
     std::printf("[MV_003] dalpha/dde = %.5f (hand %.4f, err %.4f %%), dq/dde = %.5f (hand %.4f, err %.4f %%)\n",
@@ -121,14 +121,14 @@ TEST(Model, MV_003_elevator_step_steady_state) {
 TEST(Model, MV_004_actuator_lag_stops_and_stuck) {
     SimState s = trim_state();
     s.de = 0.0;
-    integrate(s, 0.1, false, kActuatorTau - std::fmod(kActuatorTau, kSubstep));
+    integrate(s, 0.1, false, kActuatorTau - std::fmod(kActuatorTau, kSubstep), kActuatorTau);
     // after ~tau (rounded down to the 1 ms grid) the lag reaches ~63 % of the step
     const double t = kActuatorTau - std::fmod(kActuatorTau, kSubstep);
     EXPECT_NEAR(s.de, 0.1 * (1.0 - std::exp(-t / kActuatorTau)), 1e-6);
-    integrate(s, 10.0, false, 1.0);
+    integrate(s, 10.0, false, 1.0, kActuatorTau);
     EXPECT_DOUBLE_EQ(s.de, kElevatorStop);
     const double held = s.de;
-    integrate(s, -10.0, true, 0.5);
+    integrate(s, -10.0, true, 0.5, kActuatorTau);
     EXPECT_DOUBLE_EQ(s.de, held);
 }
 
@@ -139,7 +139,7 @@ TEST(Model, MV_005_gyro_range_covers_full_elevator) {
         SimState s = trim_state();
         s.de = stop;
         for (int i = 0; i < 5000; ++i) {
-            integrate(s, stop, true, kSubstep);
+            integrate(s, stop, true, kSubstep, kActuatorTau);
             q_max = std::fmax(q_max, std::fabs(s.plant.q));
         }
     }
