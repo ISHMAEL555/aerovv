@@ -4,7 +4,7 @@
 |---|---|
 | Document | CONOPS |
 | Phase | 0 |
-| Status | Rev. 6 — actuator slew-rate allocation (CR-006). Rev. 5 — freshness interface contract (CR-005). Rev. 4 — Safe mode renamed Fallback, fallback envelope stated (CR-004). Rev. 3 — resolved TBD values written into ASM-11, ASM-12 and §6.5–6.6; rev. 2 freshness mechanism (CR-001). Revs 2–6 self-reviewed by Claude, Ishmael review pending |
+| Status | Rev. 7 — declared envelope §6a (ER1-06). Rev. 6 — actuator slew-rate allocation (CR-006). Rev. 5 — freshness interface contract (CR-005). Rev. 4 — Safe mode renamed Fallback, fallback envelope stated (CR-004). Rev. 3 — resolved TBD values written into ASM-11, ASM-12 and §6.5–6.6; rev. 2 freshness mechanism (CR-001). Revs 2–7 self-reviewed by Claude, Ishmael review pending |
 
 This document fixes **what the system is, where it stops, what we assume about the
 world around it, and the flight condition every later analysis is linearised about**.
@@ -364,6 +364,47 @@ in the [report](report.md) §7.3.
 
 ---
 
+## 6a. Declared envelope (added in rev. 7, external review 01, ER1-06)
+
+Every verification result in this project holds **inside the envelope below, and only
+there**. Each system requirement is claimed for this envelope. The external review asked
+for validation beyond the nominal 25 m/s point; that was partially accepted: the
+envelope is declared here instead of extended. Extending it would need a new trim
+derivation and model check at every new operating point (Sections 5–6), which is outside
+this project.
+
+**Verified (with the evidence that covers it):**
+
+| Dimension | Covered | Evidence |
+|---|---|---|
+| Flight condition | One design point: 25 m/s, ISA sea level, wings level, steady level flight (γ = 0), trim of Section 5 | MV_001..007 (model vs hand calculation); all closed-loop runs start here |
+| Dynamics | Short period only; airspeed held constant (ASM-04) | Section 6; model limitations 6.6 |
+| Air | Calm (ASM-09) | All scenarios |
+| Pitch reference | Steps of ±5° (the specified maximum, SYS-001), and one 30° step (F6, 6× the maximum, to force saturation) | TP-001, TP-007 |
+| Elevator actuator | Time constant across its allocation, 0.008176 to 0.016352 s; slew rate at the slowest allocated value, 6.16 rad/s | TP-011, all scenarios (CR-003, CR-006) |
+| Sensors | Gyro noise σ = 0.13 °/s; attitude noise-free; latency 0, 10 and 20 ms | All scenarios; TP-017 |
+| Faults | The 32 scenarios of TP-001..TP-017: single and combined sensor and actuator faults | Fault-mode matrix (check C9) |
+| Duration | Up to 65 s per run | TP-008 |
+
+**Not verified (outside the envelope):**
+- Any other airspeed, altitude, density, mass or centre of gravity. The trim, the
+  short-period roots, the gains and their margins all change with these.
+- Turns, bank angle or sideslip (ASM-05). The consistency study (ER1-11) also relies on
+  wings level.
+- Gusts and turbulence.
+- Speed changes and the phugoid: anything after the first few seconds of Fallback
+  (report finding 9) is indicative only.
+- Take-off, climb-out, approach and landing.
+- Attitude-sensor noise, aerodynamic load on the servo, and actuator wear.
+- Real hardware, timing and the ground-station link.
+
+**Consequence for a reader.** "Verified" in the report, the trace matrix and the
+procedures means verified **at this design point, in this simulator**. A different
+operating point is not a parameter change: it reopens the trim (Section 5), the model
+validation (Phase 3), the control design and its margins, and the closed-loop evidence.
+
+---
+
 ## 7. Open TBDs from this document
 
 > Superseded from rev. 2: the live status of every TBD is in
@@ -410,4 +451,5 @@ in the [report](report.md) §7.3.
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 4: Safe mode renamed Fallback; §1.3 states that fallback is not a safe state and is defined only at the design point (CR-004) |
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 5: freshness interface contract, sample age, start-up (CR-005) |
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 6: ASM-12 actuator slew-rate allocation (CR-006) |
+| 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 7: §6a declared envelope (ER1-06) |
 | 2026-12-10 | Ishmael | Approved | Rev. 1: ASM-13 (operational limitation supporting the FHA severity classification, Phase 1 decision D2) |

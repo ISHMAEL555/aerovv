@@ -337,6 +337,11 @@ deviations were in test design, in the first control design, or in the monitor d
 - R-04: elevator jam away from trim or runaway, detected but not recoverable by the PCF;
   needs actuator-level mitigation outside the boundary.
 
+**Declared envelope:** every result in this report holds at one design point (25 m/s,
+ISA sea level, wings level, calm air, short period only), with the reference, actuator,
+sensor and fault ranges listed in [CONOPS §6a](conops.md). Anything outside it is not
+verified (ER1-06).
+
 **Model limitations:**
 - short period only (constant speed, no phugoid);
 - no C_mα̇;
