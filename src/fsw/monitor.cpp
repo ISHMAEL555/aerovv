@@ -19,12 +19,17 @@ bool persistence_update(PersistenceCounter& counter, bool bad, std::uint8_t n) {
     return counter.count == n;
 }
 
+// Implements: LLR-024
+double expected_position_update(double de_expected, double de_cmd_prev) {
+    return de_expected + cfg::kActuatorModelGain * (de_cmd_prev - de_expected);
+}
+
 // Implements: LLR-010
-bool miscompare_frame(double de_pos, double de_cmd_prev) {
+bool miscompare_frame(double de_pos, double de_expected) {
     if (!is_finite(de_pos)) {
         return true;
     }
-    return std::fabs(de_pos - de_cmd_prev) > cfg::kMiscompareThreshold;
+    return std::fabs(de_pos - de_expected) > cfg::kMiscompareThreshold;
 }
 
 }  // namespace aerovv::fsw

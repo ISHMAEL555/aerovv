@@ -7,6 +7,7 @@
 //     "name": "F1_q_dropout",
 //     "duration": 20.0,                          // s
 //     "seed": 1,                                 // gyro noise seed
+//     "actuator_tau": 0.016352,                  // optional, s (allocation range, actuator.hpp)
 //     "reference": [{"t": 2.0, "offset": 0.08727}],  // theta_ref = theta_trim + offset (rad) from t
 //     "fault": {"type": "q_dropout", "t_start": 5.0, "value": 0.0, "t_end": 6.0}  // optional; t_end optional
 //   }
@@ -26,6 +27,7 @@
 #include <nlohmann/json.hpp>
 
 #include "config.hpp"
+#include "actuator.hpp"
 #include "dynamics.hpp"
 #include "fault_injector.hpp"
 #include "pcf.hpp"
@@ -114,6 +116,7 @@ int main(int argc, char** argv) {
     Gyro gyro(j.value("seed", 1U));
     AttitudeSensor attitude;
     Pcf pcf;
+    const double tau = j.value("actuator_tau", kActuatorTau);
 
     const Trim trim = compute_trim();
     SimState s{PlantState{trim.alpha, 0.0, trim.alpha}, trim.de};
@@ -131,7 +134,7 @@ int main(int argc, char** argv) {
         const FswInputs in{ref, to_fsw(theta), to_fsw(q), s.de};
         const FswOutputs o = pcf.step(in);
         write_row(out, t, ref, s, in, o);
-        integrate(s, o.de_cmd, faults.elevator_stuck(t), aerovv::fsw::cfg::kFramePeriod);
+        integrate(s, o.de_cmd, faults.elevator_stuck(t), aerovv::fsw::cfg::kFramePeriod, tau);
     }
     return 0;
 }

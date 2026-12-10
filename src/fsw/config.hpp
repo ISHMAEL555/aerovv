@@ -37,12 +37,16 @@ constexpr double kKq = 0.22253;   // rad/(rad/s)  (R1)
 constexpr double kKpDegraded = 0.43192;      // rad/rad
 constexpr double kDegradedLimit = 0.07538;   // rad (4.32 deg) about trim
 
-// Elevator miscompare monitor (SYS-006, HLR-007, LLR-010/011).
-// docs/control_design.md §4: threshold = 2 x largest healthy error in nominal
-// scenarios; frames = smallest count a healthy actuator never trips on a full-range step.
-// AN_002 result: largest healthy error 0.1797 rad -> rule 2x = 0.3594 rad, rounded up;
-// full-range step stays above 0.36 rad for 2 frames -> 3 frames.
-constexpr double kMiscompareThreshold = 0.36;   // rad (20.6 deg)
-constexpr std::uint8_t kMiscompareFrames = 3U;  // frames (30 ms)
+// Expected elevator position model (CR-003, LLR-024): exact discrete first-order lag
+// with zero-order-hold input, time constant at the middle of the actuator allocation
+// [0.008176, 0.016352] s: tau_m = 0.012264 s, gain = 1 - exp(-T / tau_m).
+constexpr double kActuatorModelGain = 0.55754;
+
+// Elevator miscompare monitor (SYS-006, HLR-007, LLR-010/011), CR-003.
+// docs/control_design.md §4: threshold = 2 x largest healthy |position - expected| in
+// nominal scenarios at both ends of the allocation; frames = smallest count a healthy
+// actuator (either end) never trips on a full-range step. Values from AN_002.
+constexpr double kMiscompareThreshold = 0.10;   // rad (5.7 deg); AN_002: 2 x 0.0491 = 0.0982, rounded up
+constexpr std::uint8_t kMiscompareFrames = 4U;  // frames (40 ms); AN_002: full-range step above threshold for 3
 
 }  // namespace aerovv::fsw::cfg

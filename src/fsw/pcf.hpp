@@ -20,6 +20,7 @@ struct PcfState {
     double theta_held;
     double ref_held;
     double de_cmd_prev;
+    double de_expected;
     bool theta_latch;
 };
 

@@ -16,6 +16,6 @@ constexpr double kSubstep = 0.001;  // s
 
 // Advance the state by duration dt (a multiple of kSubstep) with the elevator
 // command held constant (zero-order hold from the flight software).
-void integrate(SimState& s, double de_cmd, bool stuck, double dt);
+void integrate(SimState& s, double de_cmd, bool stuck, double dt, double tau);
 
 }  // namespace aerovv::sim
