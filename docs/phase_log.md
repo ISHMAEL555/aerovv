@@ -8,7 +8,7 @@ One entry per finished phase: what was built, key decisions and why, open TBDs, 
 
 **Date:** 2026-12-10
 **Exit criterion:** CI builds an empty project; CONOPS reviewed.
-**Status:** CI part met (run 48456682973, green). CONOPS review by Ishmael pending.
+**Status:** Exit criterion met. CI is green (run 48456682973), and Ishmael approved the CONOPS on 2026-12-10.
 
 ### What was built
 
