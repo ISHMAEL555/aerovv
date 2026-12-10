@@ -4,7 +4,7 @@
 |---|---|
 | Document | CONOPS |
 | Phase | 0 |
-| Status | Reviewed — approved by Ishmael, 2026-12-10 |
+| Status | Rev. 1 — ASM-13 added in Phase 1; rev. 1 awaiting review |
 
 This document fixes **what the system is, where it stops, what we assume about the
 world around it, and the flight condition every later analysis is linearised about**.
@@ -137,6 +137,7 @@ violated, the model in Sections 5–6 no longer holds for that case.
 | ASM-10 | Each sensed quantity has a single sensor (no redundancy). | Monitoring therefore relies on validity flags, range checks, freshness and elevator command/position comparison. A slow bias on a single sensor cannot be detected this way (fault F7, residual risk). |
 | ASM-11 | The PCF runs at a fixed frame rate of `TBD-frame-rate`. | Justified in Phase 2. It must be fast compared with the short-period mode (ω_n ≈ 10.8 rad/s, Section 6.4); the margin will come from a documented rule, not a guess. |
 | ASM-12 | Elevator travel limit `TBD-elevator-limit`, actuator bandwidth `TBD-actuator-bandwidth`, sensor noise and latency `TBD-sensor-noise`, `TBD-sensor-latency`. | To be sourced or derived in Phase 3, when the actuator and sensor models are built. The travel limit must contain δe_trim = −7.69° (Section 5), with margin for control. |
+| ASM-13 | Operations are limited to sparsely populated areas, with no flight over assemblies of people. This is an operational limitation enforced outside the system boundary (operator procedures and flight planning). | With this limitation, loss of the aircraft can reasonably be expected not to cause a fatality, so the FHA classifies it as Hazardous rather than Catastrophic (definitions from ref. [4] §7.1). If this limitation is removed, the FHA classification and the DAL must be reassessed. |
 
 ---
 
@@ -373,6 +374,9 @@ integration method and step size, not picked to make the test pass.
    the Aerosonde parameter appendix of ref. [1] by the reviewer.
 3. ISO 2533:1975, *Standard Atmosphere* (ISA sea-level ρ₀ = 1.225 kg/m³,
    g₀ = 9.80665 m/s²).
+4. EASA, *Special Condition SC-RPAS.1309-01: Equipment, systems, and installations*,
+   Issue 2, 12 Oct 2015, Appendix 1 (AMC), §7.1 failure-condition classification.
+   <https://www.easa.europa.eu/sites/default/files/dfu/SC-RPAS.1309-01_Iss02.pdf>
 
 ---
 
@@ -381,3 +385,4 @@ integration method and step size, not picked to make the test pass.
 | Date | Reviewer | Result | Notes |
 |---|---|---|---|
 | 2026-12-10 | Ishmael | Approved | Phase 0 exit criterion met |
+| 2026-12-10 | Ishmael | Pending | Rev. 1: ASM-13 (operational limitation supporting the FHA severity classification, Phase 1 decision D2) |
