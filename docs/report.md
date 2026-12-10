@@ -151,13 +151,25 @@ Source: [SVP](plans/SVP.md).
 ### 7.1 Verification summary *(generated)*
 
 <!-- BEGIN GENERATED: verification -->
-(run tools/make_report.py)
+| Evidence | Passed / run |
+|---|---|
+| Unit and integration tests, requirement-based (TC_) | 48/48 |
+| Closed-loop test cases (pytest, TP-001..TP-011) | 15/15 |
+| Model validation of the simulator (MV_) | 7/7 |
+| Analyses justifying constants (AN_) | 3/3 |
+
+Trace matrix: **Result: PASS.** 64/64 requirements verified by passing tests; 59 requirement-based tests, 69 results read; 0 gap(s).
 <!-- END GENERATED: verification -->
 
 ### 7.2 Structural coverage *(generated)*
 
 <!-- BEGIN GENERATED: coverage -->
-(run tools/make_report.py)
+| Metric (src/fsw, TC_ tests only) | Covered |
+|---|---|
+| Statements | 119/119 (100.0 %) |
+| Decisions | 30/30 (100.0 %) |
+| Branches | 74/74 (100.0 %) |
+| Functions | 22/22 (100.0 %) |
 <!-- END GENERATED: coverage -->
 
 The MC/DC condition-outcome coverage (GCC 15 `-fcondition-coverage`, 74/74) is a local
@@ -167,17 +179,42 @@ not support it.
 ### 7.3 Model validation and analyses *(generated)*
 
 <!-- BEGIN GENERATED: model_and_analysis -->
-(run tools/make_report.py)
+Values printed by the tests in this run:
+
+    [MV_001] alpha_trim = 0.0534407 rad (hand 0.053441), de_trim = -0.1342703 rad (hand -0.13427)
+    [MV_002] omega_d = 9.70306 rad/s (hand 9.703, err 0.0006 %), zeta = 0.43616 (hand 0.4363, err 0.0316 %)
+    [MV_003] dalpha/dde = -0.29746 (hand -0.2974, err 0.0193 %), dq/dde = -1.20512 (hand -1.2059, err 0.0648 %)
+    [MV_005] max |q| = 2.4055 rad/s (137.8 deg/s) vs full scale 4.3633 rad/s (250 deg/s)
+    [AN_001] q_dropout     step +5: time to |alpha|>=alpha0 = >60 s; budget 50% = >30 s; latency 0.02 s
+    [AN_001] q_dropout     step -5: time to |alpha|>=alpha0 = >60 s; budget 50% = >30 s; latency 0.02 s
+    [AN_001] q_stale       step +5: time to |alpha|>=alpha0 = >60 s; budget 50% = >30 s; latency 0.02 s
+    [AN_001] q_stale       step -5: time to |alpha|>=alpha0 = >60 s; budget 50% = >30 s; latency 0.02 s
+    [AN_001] q_value_nan   step +5: time to |alpha|>=alpha0 = >60 s; budget 50% = >30 s; latency 0.02 s
+    [AN_001] q_value_nan   step -5: time to |alpha|>=alpha0 = >60 s; budget 50% = >30 s; latency 0.02 s
+    [AN_001] theta_invalid step +5: time to |alpha|>=alpha0 = >60 s; budget 50% = >30 s; latency 0.02 s
+    [AN_001] theta_invalid step -5: time to |alpha|>=alpha0 = >60 s; budget 50% = >30 s; latency 0.02 s
+    [AN_002] max healthy |pos - expected| (nominal, both tau) = 0.049081 rad; rule 2x = 0.098162 rad; configured = 0.100000 rad
+    [AN_002] full-range step: frames above threshold = 3 (worst of both tau); configured frames = 4
+    [AN_003] stuck elevator, step +5: detected after 0.04 s; time to hazard >60 s
+    [AN_003] stuck elevator, step -5: detected after 0.04 s; time to hazard >60 s
 <!-- END GENERATED: model_and_analysis -->
 
 ### 7.4 Closed-loop measurements *(generated)*
 
 <!-- BEGIN GENERATED: closed_loop -->
-(run tools/make_report.py)
+| Test | Measured |
+|---|---|
+| `test_tp001_nominal_steps` | max_err_after_5s_down_deg = 0.009496, max_err_after_5s_up_deg = 0.004658 |
+| `test_tp002_tp003_pitch_rate_loss_degraded[tp002_f1_q_dropout-5.0]` | degraded_band_used_rad = 0.03767, steady_error_deg = 0.1493 |
+| `test_tp002_tp003_pitch_rate_loss_degraded[tp003_f2_q_stale-5.01]` | degraded_band_used_rad = 0.03767, steady_error_deg = 0.1493 |
+| `test_tp006_elevator_stuck_safe` | detection_time_s = 0.04 |
+| `test_tp007_large_command_saturates_without_fault` | error_after_recovery_deg = 0.004132, saturated_frames = 36, saturation_time_s = 0.36 |
+| `test_tp008_slow_attitude_drift_not_detected` | sensor_bias_at_end_deg = 5, true_attitude_error_at_end_deg = -4.998 |
+| `test_tp011_fast_actuator_no_false_miscompare` | max_position_minus_expected_rad = 0.1306, saturated_frames = 42 |
 <!-- END GENERATED: closed_loop -->
 
 <!-- BEGIN GENERATED: figures -->
-(run tools/make_report.py)
+Figures (generated, not committed): `build/report/tp001_nominal_steps.png`, `build/report/tp002_f1_q_dropout.png`, `build/report/tp005_f4_theta_invalid.png`, `build/report/tp006_f5_elevator_stuck.png`, `build/report/tp007_f6_saturation.png`, `build/report/tp008_f7_theta_drift.png`
 <!-- END GENERATED: figures -->
 
 **Reading the results:**
@@ -218,6 +255,8 @@ Source: [change_log.md](change_log.md).
 | 5 | 5 | Coverage first measured with all tests (including MV/AN) | Re-measured with TC_ only; preset filtered |
 | 6 | 6 | TP-003 expected Degraded one frame early | Test expectation wrong (the sample frozen at onset is fresh). FSW correct; test fixed |
 | 7 | 7 | Stale profile data after CR-003 (libgcov warnings) | Re-measured from clean counters; same result |
+| 8 | 8 | CI coverage step failed: gcovr picked up CMake's compiler-id `.gcno` (CI CMake version only) | Search path restricted to `src/fsw` objects; identical numbers |
+| 9 | 9 | Plot of TP-005: after Safe is entered from a 5° climb attitude, the true pitch drifts up at about 0.1 °/s (trim elevator is set for level flight, and a climb needs less lift) | Consistent with the FHA HAZ-08 rationale that the crew has time to act, but the constant-speed model cannot show the phugoid that would follow. Recorded as a limitation (§10) |
 
 No product defect was found in testing, so no problem reports were raised. All
 deviations were in test design, in the first control design, or in the monitor design
@@ -236,7 +275,9 @@ deviations were in test design, in the first control design, or in the monitor d
 - no C_mα̇;
 - attitude sensor noise-free (no sourced value);
 - no actuator rate limit;
-- calm air.
+- calm air;
+- Safe-mode behaviour beyond a few seconds is not represented (no speed change), so
+  the slow pitch drift seen after Safe (finding 9) is only indicative.
 
 **Process gaps against a real Level B programme (PSAC):**
 - no independence: one author, self-reviews from Phase 2 on, Ishmael's review pending;
