@@ -11,6 +11,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <limits>
@@ -44,7 +45,8 @@ struct RunResult {
 };
 
 // Normal law kept engaged whatever happens (no mode manager): the "unmonitored" PCF.
-RunResult run_unmonitored(FaultType fault, double step_sign, double duration) {
+// tau: actuator time constant within the allocation [kActuatorTauMin, kActuatorTau].
+RunResult run_unmonitored(FaultType fault, double step_sign, double duration, double tau = kActuatorTau) {
     Gyro gyro(1U);
     AttitudeSensor att;
     FaultInjector inj({fault, kFaultTime, std::nan(""), std::numeric_limits<double>::infinity()});
@@ -53,6 +55,7 @@ RunResult run_unmonitored(FaultType fault, double step_sign, double duration) {
     fsw::FreshnessState qf{0U, false}, tf{0U, false};
     fsw::PersistenceCounter misc{0U};
     double q_held = 0.0, th_held = cfg::kThetaTrim, integral = 0.0, cmd_prev = cfg::kDeTrim;
+    double de_exp = cfg::kDeTrim;
     RunResult r{kInf, 0.0, kInf};
     const long frames = std::lround(duration / cfg::kFramePeriod);
     for (long k = 0; k <= frames; ++k) {
@@ -64,8 +67,9 @@ RunResult run_unmonitored(FaultType fault, double step_sign, double duration) {
         q_held = fsw::hold_value(q_ok, q.value, q_held);
         th_held = fsw::hold_value(th_ok, th.value, th_held);
         const double ref = trim.alpha + ((t >= kFaultTime - 5e-7) ? step_sign * kStep : 0.0);
-        r.max_healthy_err = std::fmax(r.max_healthy_err, std::fabs(s.de - cmd_prev));
-        if (fsw::persistence_update(misc, fsw::miscompare_frame(s.de, cmd_prev), cfg::kMiscompareFrames)
+        de_exp = fsw::expected_position_update(de_exp, cmd_prev);
+        r.max_healthy_err = std::fmax(r.max_healthy_err, std::fabs(s.de - de_exp));
+        if (fsw::persistence_update(misc, fsw::miscompare_frame(s.de, de_exp), cfg::kMiscompareFrames)
             && r.t_detect == kInf) {
             r.t_detect = t;
         }
@@ -73,7 +77,7 @@ RunResult run_unmonitored(FaultType fault, double step_sign, double duration) {
         if (t >= kFaultTime && std::fabs(s.plant.alpha) >= kAlpha0 && r.t_hazard == kInf) {
             r.t_hazard = t - kFaultTime;
         }
-        integrate(s, cmd, inj.elevator_stuck(t), cfg::kFramePeriod);
+        integrate(s, cmd, inj.elevator_stuck(t), cfg::kFramePeriod, tau);
         cmd_prev = cmd;
     }
     return r;
@@ -98,23 +102,40 @@ TEST(Analysis, AN_001_sensor_fault_time_budget) {
     }
 }
 
-// Analyses: control-design-4 (miscompare threshold and frames)
+// Largest run of consecutive frames with |position - expected| > threshold for a healthy
+// actuator (time constant tau) after a full-range command step -45 -> +45 deg.
+int full_step_frames_over(double tau) {
+    SimState s{PlantState{0.0, 0.0, 0.0}, -cfg::kDeMax};
+    double de_exp = -cfg::kDeMax, cmd_prev = -cfg::kDeMax;
+    int run = 0, worst = 0;
+    for (int k = 0; k < 100; ++k) {
+        const double cmd = (k == 0) ? -cfg::kDeMax : cfg::kDeMax;
+        de_exp = fsw::expected_position_update(de_exp, cmd_prev);
+        run = (std::fabs(s.de - de_exp) > cfg::kMiscompareThreshold) ? run + 1 : 0;
+        worst = std::max(worst, run);
+        integrate(s, cmd, false, cfg::kFramePeriod, tau);  // actuator only matters here
+        cmd_prev = cmd;
+    }
+    return worst;
+}
+
+// Analyses: control-design-4 (miscompare threshold and frames, CR-003)
 TEST(Analysis, AN_002_miscompare_constants) {
-    // (a) largest healthy tracking error in nominal operation: hold, +5 deg and -5 deg steps
+    // (a) largest healthy |position - expected| in nominal operation (hold, +-5 deg steps),
+    //     at both ends of the actuator allocation
     double nominal = 0.0;
-    for (const double sign : {0.0, 1.0, -1.0}) {
-        nominal = std::fmax(nominal, run_unmonitored(FaultType::None, sign, 30.0).max_healthy_err);
+    for (const double tau : {kActuatorTauMin, kActuatorTau}) {
+        for (const double sign : {0.0, 1.0, -1.0}) {
+            nominal = std::fmax(nominal, run_unmonitored(FaultType::None, sign, 30.0, tau).max_healthy_err);
+        }
     }
     const double threshold_rule = 2.0 * nominal;
-    // (b) full-range command step (-45 -> +45 deg): error after j frames = D * r^j
-    const double r = std::exp(-cfg::kFramePeriod / kActuatorTau);
-    const double full = 2.0 * cfg::kDeMax;
-    int over = 0;  // consecutive frames with error > threshold after the step
-    while (full * std::pow(r, over + 1) > cfg::kMiscompareThreshold) ++over;
-    std::printf("[AN_002] max healthy error (nominal) = %.6f rad; rule 2x = %.6f rad; configured = %.6f rad\n",
+    // (b) full-range command step at both ends of the allocation
+    const int over = std::max(full_step_frames_over(kActuatorTauMin), full_step_frames_over(kActuatorTau));
+    std::printf("[AN_002] max healthy |pos - expected| (nominal, both tau) = %.6f rad; rule 2x = %.6f rad; configured = %.6f rad\n",
                 nominal, threshold_rule, cfg::kMiscompareThreshold);
-    std::printf("[AN_002] full-range step: r = %.5f, frames above threshold = %d; configured frames = %u\n",
-                r, over, static_cast<unsigned>(cfg::kMiscompareFrames));
+    std::printf("[AN_002] full-range step: frames above threshold = %d (worst of both tau); configured frames = %u\n",
+                over, static_cast<unsigned>(cfg::kMiscompareFrames));
     EXPECT_GE(cfg::kMiscompareThreshold, threshold_rule);
     EXPECT_GT(static_cast<int>(cfg::kMiscompareFrames), over);
 }

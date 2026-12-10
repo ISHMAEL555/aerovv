@@ -8,7 +8,7 @@ import math
 
 import pytest
 
-from conftest import (DE_MAX, DE_TRIM, DEGRADED, DEGRADED_LIMIT, MISCOMPARE_FRAMES,
+from conftest import (ACTUATOR_MODEL_GAIN, DE_MAX, DE_TRIM, DEGRADED, DEGRADED_LIMIT, MISCOMPARE_FRAMES,
                       MISCOMPARE_THRESHOLD, NORMAL, SAFE, SRC_ELEV, SRC_NONE, SRC_Q,
                       SRC_THETA, TOL_HOLD)
 
@@ -104,16 +104,17 @@ def test_tp005_attitude_invalid_safe_and_display(run_scenario):
 
 
 def test_tp006_elevator_stuck_safe(run_scenario, metrics):
-    """F5 elevator stuck: Safe exactly when the miscompare has persisted for 3 frames.
+    """F5 elevator stuck: Safe exactly when the miscompare has persisted for 4 frames (CR-003).
 
     Verifies: SYS-006, SYS-007, SYS-012, HLR-007, HLR-011, HLR-020
     Procedure: TP-006
     """
     log = run_scenario("tp006_f5_elevator_stuck")
-    # independent re-computation of the monitor from the log
-    count, k_expected = 0, None
+    # independent re-computation of the monitor from the log (expected-position model, HLR-020)
+    count, k_expected, expected = 0, None, DE_TRIM
     for i in range(1, log.n):
-        bad = abs(log.de_pos[i] - log.de_cmd[i - 1]) > MISCOMPARE_THRESHOLD
+        expected += ACTUATOR_MODEL_GAIN * (log.de_cmd[i - 1] - expected)
+        bad = abs(log.de_pos[i] - expected) > MISCOMPARE_THRESHOLD
         count = count + 1 if bad else 0
         if count == MISCOMPARE_FRAMES:
             k_expected = i
@@ -185,3 +186,20 @@ def test_tp010_invalid_reference_held(run_scenario):
     held = log.theta_ref[log.idx(7.99)]
     assert max(abs(held - log.theta[i]) for i in log.between(10.0, 15.0)) <= TOL_HOLD
     assert all(math.isfinite(u) for u in log.de_cmd)
+
+
+def test_tp011_fast_actuator_no_false_miscompare(run_scenario, metrics):
+    """Healthy actuator at the fast end of the allocation (tau = 0.008176 s): steps and saturation, no fault.
+
+    Verifies: SYS-006, SYS-010, HLR-007, HLR-020
+    Procedure: TP-011
+    """
+    log = run_scenario("tp011_fast_actuator")
+    assert all(m == NORMAL for m in log.mode)
+    expected, worst = DE_TRIM, 0.0
+    for i in range(1, log.n):
+        expected += ACTUATOR_MODEL_GAIN * (log.de_cmd[i - 1] - expected)
+        worst = max(worst, abs(log.de_pos[i] - expected))
+    saturated = sum(1 for u in log.de_cmd if abs(u) >= DE_MAX - 1e-12)
+    metrics.update(max_position_minus_expected_rad=worst, saturated_frames=saturated)
+    assert saturated > 0
