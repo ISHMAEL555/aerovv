@@ -4,7 +4,7 @@
 |---|---|
 | Document | FHA |
 | Phase | 1 |
-| Status | Rev. 1 — Safe mode renamed Fallback; HAZ-08 rationale no longer claims the aircraft stays near trim (CR-004). Rev. 0 approved by Ishmael, 2026-12-10; rev. 1 self-reviewed by Claude, Ishmael review pending |
+| Status | Rev. 2 — §4a sensitivity to ASM-13 (ER1-02). Rev. 1 — Safe mode renamed Fallback; HAZ-08 rationale no longer claims the aircraft stays near trim (CR-004). Rev. 0 approved by Ishmael, 2026-12-10; revs 1–2 self-reviewed by Claude, Ishmael review pending |
 | Scope | Pitch Control Function (PCF) as bounded in [CONOPS](../conops.md) §2 |
 | Flight phase | Steady, wings-level cruise only (CONOPS §1.1) |
 
@@ -121,6 +121,61 @@ line with the README disclaimer.
 
 ---
 
+## 4a. Sensitivity to ASM-13 (added in rev. 2, external review 01, ER1-02)
+
+The classification above **depends on ASM-13**: operations limited to sparsely populated
+areas, with no flight over assemblies of people. The external review asked for the
+classifications relying on it to be reassessed. They are kept, because ASM-13 is part of
+the operating concept, but this section records what removing it would change, so the
+dependency is visible and costed.
+
+**1. Classifications.** HAZ-01 … HAZ-06 each have "ground impact (ASM-13)" as their
+effect on third parties. Without ASM-13 an impact can be expected to kill someone, so all
+six become **Catastrophic** (ref. [2] §7.1). HAZ-07 and HAZ-08 list no direct effect on
+third parties and stay **Major**.
+
+| Hazard | With ASM-13 | Without ASM-13 |
+|---|---|---|
+| HAZ-01 … HAZ-06 | Hazardous | **Catastrophic** |
+| HAZ-07, HAZ-08 | Major | Major |
+
+**2. Assurance levels.** By the ARP4754B mapping in §4, FN-01 and FN-02 become
+**FDAL A**. The single, unpartitioned software item becomes **IDAL A**, so DO-178C-style
+**Level A** objectives apply. The main addition for this project: **MC/DC becomes a
+required objective**, not the demonstration it is today. CI's compiler (GCC 13) cannot
+measure it, so the CI toolchain would have to change (the local MC/DC run uses GCC 15).
+Level A also requires more objectives to be met with independence, which a one-person
+project cannot provide.
+
+**3. The architecture, not just the rigour, would have to change.** The qualitative
+objective for Catastrophic is **Extremely Improbable, and not from a single failure**
+(ref. [2] Table 1, §1 above). Today several single failures lead to a Catastrophic
+condition with no detection or no recovery:
+
+| Single failure | Effect | Why the current design cannot prevent it |
+|---|---|---|
+| Attitude-sensor drift or bias (R-01) | HAZ-03, HAZ-06 | One attitude sensor, nothing to compare with (ASM-10) |
+| Gyro polarity reversed (R-02) | HAZ-02: sustained ±15° pitch oscillation (TP-016) | Every sample is valid; no rate cross-check |
+| Gyro stuck with a live counter (R-03) | HAZ-02 | Freshness is judged by the counter |
+| Elevator jam away from trim or runaway (R-04) | HAZ-04, HAZ-01: −68° pitch within 1 s (TP-012) | Detected, but Fallback cannot move the elevator |
+
+Meeting "not from a single failure" would need redundancy: a second, dissimilar attitude
+source with a cross-comparison monitor, and an attitude/rate consistency check (ER1-11
+study: [consistency_study.md](../reviews/consistency_study.md)) for R-01 to R-03; and
+actuator-level protection, such as a power cut-off, a clutch or a redundant surface, for
+R-04. A redundant architecture could then argue independence and recover part of the DAL
+reduction that §4 rationale 2 cannot take today.
+
+**4. Quantitative analysis becomes unavoidable.** "Extremely Improbable" has to be shown
+with a fault-tree analysis and failure rates (§6). That is outside this project.
+
+**Conclusion.** ASM-13 is the single assumption holding this FHA at Hazardous / DAL B.
+Removing it is not a paperwork change: it moves six hazards to Catastrophic, the software
+to Level A, and it requires a redundant architecture. Any change to the area of
+operations must therefore reopen this FHA, the FMEA and the system requirements.
+
+---
+
 ## 5. Hazard-to-requirement mapping
 
 Every failure condition must be covered by at least one system requirement
@@ -166,3 +221,4 @@ mapping is checked by script at the end of Phase 1 and recorded in
 |---|---|---|---|
 | 2026-12-10 | Ishmael | Approved | Phase 1 |
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 1: Fallback rename; HAZ-08 rationale (CR-004, ER1-01/05). Q-1 (is Major still right for HAZ-08?) decided by Ishmael: keep Major |
+| 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 2: §4a sensitivity to ASM-13; classifications unchanged (ER1-02) |

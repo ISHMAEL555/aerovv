@@ -81,7 +81,9 @@ Sources: [FHA](safety/FHA.md), [FMEA](safety/FMEA.md).
 - **Severity definitions:** EASA SC-RPAS.1309-01 Iss. 2 §7.1 (read directly). Loss of
   the aircraft is classified **Hazardous** because ASM-13 limits operations to sparsely
   populated areas. ASM-13 is therefore a safety-relevant assumption: removing it reopens
-  the classification and the DAL (B → A).
+  the classification and the DAL (B → A). FHA §4a (ER1-02) works this through: six
+  hazards become Catastrophic, the software Level A-style, and "not from a single
+  failure" cannot be met by the single-sensor design, so redundancy would be required.
 - **Display hazards.** A misleading pitch display (HAZ-06, Hazardous) ranks above a lost
   one (HAZ-07, Major). This drives the requirement to **remove and flag** invalid
   attitude in the same frame.
