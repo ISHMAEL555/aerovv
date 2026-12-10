@@ -503,4 +503,91 @@ About 0.15 h of build session (03:18–03:26 UTC), plus control-design iteration
 
 ### Time spent
 
-About 0.15 h (03:27–03:37 UTC).
+About 0.05 h of build session (03:26–03:29 UTC).
+
+---
+
+## Phase 6 — Closed-loop scenarios F1–F7 with written test procedures
+
+**Date:** 2026-12-10
+**Exit criterion:** All HLR/SYS tests pass or failures are logged as problem reports.
+**Status:** Met. 14/14 closed-loop test cases pass (10 procedures, TP-001..TP-010). No
+product defects were found, so there are **no problem reports**. One test-design error
+was found and fixed (below).
+
+### Results
+
+| Procedure | Fault / case | Result | Key measurement |
+|---|---|---|---|
+| TP-001 | Nominal ±5° steps | PASS | Max error 5 s after a step: 0.0047° / 0.0095° (limit 0.5°) |
+| TP-002 | F1 gyro dropout | PASS | Degraded at +0.01 s; band used 0.0377 of 0.07538 rad; steady error 0.149° |
+| TP-003 | F2 stale gyro | PASS | Degraded at +0.02 s (first stale frame +0.01 s) |
+| TP-004 | F3 out-of-range / NaN / +inf, 1-frame glitch | PASS | Degraded at +0.01 s; command always finite and ≤ 45°; glitch rides through |
+| TP-005 | F4 attitude invalid | PASS | Safe at +0.01 s; trim command; pitch removed from the first rejected frame |
+| TP-006 | F5 elevator stuck | PASS | Safe 0.09 s after the jam, exactly when the independently recomputed monitor says |
+| TP-007 | F6 30° step (saturation) | PASS | 0.36 s at the limit; no fault; error after recovery 0.004° |
+| TP-008 | F7 slow attitude drift | PASS (as expected: **not detected**) | Bias 5.0° → true attitude error −5.0°, unannunciated (residual risk R-01 confirmed) |
+| TP-009 | Intermittent faults | PASS | Degraded / Safe stay latched; display stays removed |
+| TP-010 | NaN reference | PASS | Last valid reference held, no mode change |
+
+### Test-design error found and fixed
+
+TP-003 (F2) **failed on its first run**. The test expected Degraded at 5.01 s, but it
+came at 5.02 s.
+- **Diagnosis from the log:** the sample frozen at onset (5.00 s) carries a *new*
+  counter (501 after 500), so it is correctly accepted. The counter first repeats at
+  5.01 s, the first rejected frame, and two consecutive rejections confirm at 5.02 s.
+  That is exactly SYS-002 and HLR-005.
+- **Fix:** the test's expected first-rejected frame, with an explanatory comment. The
+  flight software was not changed.
+- **Not a problem report:** CLAUDE.md reserves those for product defects.
+
+### What was built
+
+- `tests/closed_loop/`:
+  - `conftest.py`: runs the sim and parses the CSV. The constants under test are
+    duplicated on purpose, so expected values never come from the code under test.
+  - `test_scenarios.py`: 14 cases.
+  - `scenarios/`: 14 JSON files.
+- `docs/test_procedures/TP-001..010.md`: setup, steps, pass criteria and result for each.
+- Fault injector: `t_end` (clearing faults) and NaN reference offsets.
+- CI runs pytest and archives the logs.
+
+### Walkthrough
+
+- **The closed-loop tests run the real flight code** inside a simulated world. The
+  fault injector breaks a sensor or the actuator at a known time, and the test checks,
+  frame by frame, what the requirements say should happen: which mode, from which
+  frame, what the elevator does, what the pilot's display shows.
+- **Independent checks.** Several checks recompute the expected behaviour from the log
+  rather than trusting the software's own flags. For example, TP-006 re-runs the
+  miscompare logic on the logged positions and checks the software reacted in exactly
+  that frame.
+- **F7 is the honest one.** It "passes" by showing the failure is *not* detected, and it
+  measures the consequence: the aircraft follows a drifting sensor 5° off attitude while
+  the display looks normal. That is the residual risk R-01, now quantified instead of
+  only asserted.
+
+### Interview questions
+
+1. **"How do you test a monitor's timing to the exact frame?"**
+   The sim logs every frame with the injected fault, the sensor samples (including
+   sequence counters), the mode and the display outputs. The test knows from the
+   requirement which frame is the first rejected one and asserts Normal up to and
+   including it and the new mode from the next frame on, permanently. One test failed
+   because I had the first rejected frame wrong for the stale-data case — the log
+   showed the software was right.
+2. **"How do you show saturation isn't treated as a fault?"**
+   TP-007 commands six times the specified maximum step. The test first proves the
+   elevator really saturated (36 frames at the limit) — otherwise the test would be
+   meaningless — then that the mode stayed Normal, the command never exceeded ±45°, and
+   the aircraft recovered to within 0.5° afterwards, which also exercises anti-windup.
+3. **"What about faults you can't detect?"**
+   I test them anyway. F7 injects a slow attitude-sensor drift: nothing is detected, as
+   predicted by the FMEA, and the test measures the effect — a 5° attitude error with a
+   normal-looking display. That turns a residual-risk statement into evidence and shows
+   exactly what a second attitude source would buy.
+
+### Time spent
+
+About 0.07 h of build session (03:29–03:33 UTC).
