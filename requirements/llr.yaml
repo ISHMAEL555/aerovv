@@ -1,0 +1,361 @@
+# Software low-level requirements (LLR) for src/fsw.
+#
+# Each LLR is precise enough to code directly and is allocated to one function
+# (allocation: <file>::<function>). Every LLR gets at least one normal-range and one
+# robustness unit test (Phase 5).
+#
+# Named constants (src/fsw/config.hpp): T = 0.01 s, THETA_TRIM = 0.05344 rad,
+# DE_TRIM = −0.1343 rad, DE_MAX = 0.7854 rad, Q_FULL_SCALE = 4.3633 rad/s,
+# THETA_MAX = π/2, N_CONFIRM = 2, and the TBD-named values from docs/tbd_register.md.
+# Hazards are tracked at SYS/HLR level; LLRs leave `hazards` empty.
+
+# ---------------------------------------------------------------- validation
+- id: LLR-001
+  statement: >
+    is_finite(x) shall return true if and only if x is neither NaN nor ±infinity.
+  rationale: Finiteness check at the validation boundary (coding standard; HLR-001/002/004/007).
+  parents: [HLR-001, HLR-002, HLR-004, HLR-007]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: true for 0, ±1e300 and ±DBL_MIN; false for NaN, +inf and −inf.
+  allocation: fsw/validation::is_finite
+  status: draft
+
+- id: LLR-002
+  statement: >
+    q_in_range(q) shall return true if and only if −Q_FULL_SCALE < q < Q_FULL_SCALE.
+  rationale: Gyro full scale; a reading at full scale means the sensor is saturated (HLR-001).
+  parents: [HLR-001]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: true for 0 and ±(Q_FULL_SCALE − 1e-9); false for ±Q_FULL_SCALE and beyond.
+  allocation: fsw/validation::q_in_range
+  status: draft
+
+- id: LLR-003
+  statement: >
+    theta_in_range(x) shall return true if and only if −THETA_MAX ≤ x ≤ THETA_MAX.
+  rationale: Euler pitch is defined on [−π/2, π/2] (HLR-002, HLR-004).
+  parents: [HLR-002, HLR-004]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: true for 0 and ±THETA_MAX; false just outside ±THETA_MAX.
+  allocation: fsw/validation::theta_in_range
+  status: draft
+
+- id: LLR-004
+  statement: >
+    is_fresh(state, seq) shall record seq in state and return true if and only if,
+    before recording, no counter had been recorded or seq differed from the recorded
+    counter.
+  rationale: >
+    Sequence-counter freshness (HLR-001/002). Inequality, not "greater than", so the
+    wrap from 0xFFFFFFFF to 0 counts as fresh.
+  parents: [HLR-001, HLR-002]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: >
+    First call fresh; same seq again not fresh; new seq fresh; 0xFFFFFFFF then 0 fresh;
+    the state always holds the latest seq.
+  allocation: fsw/validation::is_fresh
+  status: draft
+
+- id: LLR-005
+  statement: >
+    accept_q(sample, state) shall call is_fresh(state, seq) on every call and return the
+    logical AND of the validity flag, is_finite(value), q_in_range(value) and that
+    is_fresh result.
+  rationale: >
+    HLR-001. is_fresh must run even when an earlier check fails; otherwise the
+    recorded counter would go stale and a good sample could be misjudged later.
+  parents: [HLR-001]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: >
+    Accepted only when all four hold; each single failure rejects; the counter is
+    recorded even for a sample with a false flag.
+  allocation: fsw/validation::accept_q
+  status: draft
+
+- id: LLR-006
+  statement: >
+    accept_theta(sample, state) shall call is_fresh(state, seq) on every call and
+    return the logical AND of the validity flag, is_finite(value),
+    theta_in_range(value) and that is_fresh result.
+  rationale: HLR-002; same structure as LLR-005.
+  parents: [HLR-002]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: As LLR-005, with the pitch-attitude range.
+  allocation: fsw/validation::accept_theta
+  status: draft
+
+- id: LLR-007
+  statement: >
+    hold_value(accepted, value, held) shall return value if accepted is true and held
+    otherwise.
+  rationale: Sample-and-hold of the last accepted value (HLR-003).
+  parents: [HLR-003]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: Returns value when accepted; returns held (even if value is NaN) when not.
+  allocation: fsw/validation::hold_value
+  status: draft
+
+- id: LLR-008
+  statement: >
+    select_reference(ref, held_ref) shall return ref if is_finite(ref) and
+    theta_in_range(ref), and held_ref otherwise.
+  rationale: Invalid reference handling, decision D6 (HLR-004).
+  parents: [HLR-004]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: Valid ref returned; NaN, ±inf and out-of-range ref give held_ref.
+  allocation: fsw/validation::select_reference
+  status: draft
+
+# ---------------------------------------------------------------- monitor
+- id: LLR-009
+  statement: >
+    persistence_update(counter, bad, n) shall set the count to min(count + 1, n) if bad
+    is true or to 0 otherwise, and return true if and only if the new count equals n.
+  rationale: >
+    Consecutive-frame confirmation (HLR-005/006/007). Saturating at n stops the
+    counter overflowing in a long fault.
+  parents: [HLR-005, HLR-006, HLR-007]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: >
+    n = 2: bad → false; bad, bad → true; bad, good, bad → false; many bad frames →
+    count stays at n and the result stays true.
+  allocation: fsw/monitor::persistence_update
+  status: draft
+
+- id: LLR-010
+  statement: >
+    miscompare_frame(de_pos, de_cmd_prev) shall return true if de_pos is not finite or
+    |de_pos − de_cmd_prev| > MISCOMPARE_THRESHOLD (TBD-miscompare-threshold).
+  rationale: HLR-007, HLR-020.
+  parents: [HLR-007, HLR-020]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: >
+    Equal → false; difference exactly at the threshold → false; just above → true
+    (both signs); NaN or ±inf position → true.
+  allocation: fsw/monitor::miscompare_frame
+  status: draft
+
+- id: LLR-011
+  statement: >
+    The elevator monitor shall evaluate persistence_update with bad set to
+    miscompare_frame(de_pos, de_cmd_prev) and n = MISCOMPARE_FRAMES
+    (TBD-miscompare-time) once per frame.
+  rationale: HLR-007.
+  parents: [HLR-007]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: >
+    A miscompare lasting MISCOMPARE_FRAMES frames confirms; one frame fewer does not.
+  allocation: fsw/pcf::step
+  status: draft
+
+# ---------------------------------------------------------------- mode_manager
+- id: LLR-012
+  statement: >
+    next_mode(mode, faults) shall return Safe if the pitch-attitude or elevator fault
+    is confirmed or mode is Safe; otherwise Degraded if the pitch-rate fault is
+    confirmed or mode is Degraded; otherwise Normal.
+  rationale: >
+    Transition rules and latching in one function (HLR-009, HLR-010, HLR-011,
+    HLR-012).
+  parents: [HLR-009, HLR-010, HLR-011, HLR-012]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: >
+    All 3 modes × 8 fault combinations (24 cases) give the expected mode; no case
+    moves towards Normal.
+  allocation: fsw/mode_manager::next_mode
+  status: draft
+
+- id: LLR-013
+  statement: >
+    next_fault_source(old_mode, new_mode, faults, source) shall return source if
+    new_mode equals old_mode; otherwise PitchAttitude if that fault is confirmed, else
+    Elevator if that fault is confirmed, else PitchRate.
+  rationale: HLR-013 (priority attitude > elevator > pitch rate).
+  parents: [HLR-013]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: >
+    No mode change → unchanged; each single cause → its source; simultaneous causes →
+    the prioritised source; Degraded → Safe by attitude → PitchAttitude.
+  allocation: fsw/mode_manager::next_fault_source
+  status: draft
+
+# ---------------------------------------------------------------- controller
+- id: LLR-014
+  statement: >
+    clamp(x, lo, hi) shall return lo if x < lo, hi if x > hi, and x otherwise.
+  rationale: Command limiting (HLR-016, HLR-018).
+  parents: [HLR-016, HLR-018]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: Inside → x; equal to a bound → x; beyond either bound → that bound; ±1e300 → bound.
+  allocation: fsw/controller::clamp
+  status: draft
+
+- id: LLR-015
+  statement: >
+    normal_law shall compute u = DE_TRIM − KP·e − KI·I + KQ·q, where e = θ_ref − θ,
+    I is the attitude-error integral after this frame's update (LLR-016), and KP, KI,
+    KQ are TBD-kp, TBD-ki, TBD-kq.
+  rationale: HLR-014. Sign convention as in CONOPS §3.
+  parents: [HLR-014]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: >
+    For given e, I and q the command equals the formula; e > 0 (nose-up wanted) gives
+    u < DE_TRIM; q > 0 increases u.
+  allocation: fsw/controller::normal_law
+  status: draft
+
+- id: LLR-016
+  statement: >
+    normal_law shall set I to I + e·T only if the command computed with the updated I
+    lies within ±DE_MAX, leaving I unchanged otherwise.
+  rationale: Anti-windup by conditional integration (HLR-019).
+  parents: [HLR-019]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: >
+    Within limits → I increases by e·T; when the update would exceed the limit → I is
+    unchanged; a command exactly at the limit is within limits.
+  allocation: fsw/controller::normal_law
+  status: draft
+
+- id: LLR-017
+  statement: >
+    degraded_law(θ_ref, θ) shall return clamp(DE_TRIM − KP_D·(θ_ref − θ),
+    DE_TRIM − DEGRADED_LIMIT, DE_TRIM + DEGRADED_LIMIT), where KP_D is
+    TBD-kp-degraded and DEGRADED_LIMIT is TBD-degraded-cmd-limit.
+  rationale: HLR-015, HLR-016. Pitch rate is not an argument, so it cannot be used.
+  parents: [HLR-015, HLR-016]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: Inside the band → the P-law value; outside → the band edge.
+  allocation: fsw/controller::degraded_law
+  status: draft
+
+- id: LLR-018
+  statement: >
+    compute_command(mode, ...) shall return clamp(L, −DE_MAX, DE_MAX), where L is
+    normal_law in Normal, degraded_law in Degraded and DE_TRIM in Safe.
+  rationale: HLR-014, HLR-015, HLR-017, HLR-018 (final limit applies in every mode).
+  parents: [HLR-014, HLR-015, HLR-017, HLR-018]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: >
+    Each mode selects its law; Safe returns DE_TRIM for any inputs; the output never
+    exceeds ±DE_MAX.
+  allocation: fsw/controller::compute_command
+  status: draft
+
+# ---------------------------------------------------------------- display_out
+- id: LLR-019
+  statement: >
+    make_display shall copy the mode and fault source given to it into the display
+    output.
+  rationale: HLR-021, HLR-022.
+  parents: [HLR-021, HLR-022]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: Every mode and every fault-source value is copied unchanged.
+  allocation: fsw/display_out::make_display
+  status: draft
+
+- id: LLR-020
+  statement: >
+    make_display shall set (pitch_valid, pitch, pitch_fail) to (true, θ sample value,
+    false) if the θ sample was accepted this frame and the θ fault latch is clear, and
+    to (false, 0, true) otherwise.
+  rationale: HLR-023, HLR-024, HLR-025.
+  parents: [HLR-023, HLR-024, HLR-025]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: >
+    All four combinations of accepted and latch; a rejected NaN sample is never copied
+    into pitch.
+  allocation: fsw/display_out::make_display
+  status: draft
+
+# ---------------------------------------------------------------- pcf (executive)
+- id: LLR-021
+  statement: >
+    The θ fault latch shall be set by step when the pitch-attitude fault is confirmed
+    and cleared only by reset.
+  rationale: HLR-024.
+  parents: [HLR-024]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: >
+    The latch is set on confirmation, stays set through later accepted samples and is
+    cleared by reset.
+  allocation: fsw/pcf::step
+  status: draft
+
+- id: LLR-022
+  statement: >
+    step shall, in this order: validate the inputs and update the held values;
+    update the three persistence monitors; compute the new mode and fault source;
+    compute the elevator command for the new mode; build the display output; and store
+    the elevator command as de_cmd_prev.
+  rationale: >
+    HLR-026, HLR-020. Same-frame reaction: the command and the display use the mode
+    computed in this frame.
+  parents: [HLR-026, HLR-020]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: >
+    In the frame of confirmation, the output command is the new mode's law and the
+    display shows the new mode; de_cmd_prev equals the command output in the previous
+    frame.
+  allocation: fsw/pcf::step
+  status: draft
+
+- id: LLR-023
+  statement: >
+    reset shall set mode Normal, fault source None, I = 0, all persistence counts 0,
+    both freshness states to "no counter recorded", held q = 0, held θ = THETA_TRIM,
+    held reference = THETA_TRIM, de_cmd_prev = DE_TRIM and the θ fault latch clear.
+  rationale: >
+    HLR-003, HLR-004, HLR-008. de_cmd_prev = DE_TRIM is derived: the actuator is
+    assumed to start at trim, so the first frame's miscompare check is meaningful.
+  parents: [HLR-003, HLR-004, HLR-008]
+  hazards: []
+  derived: true
+  verification: test
+  acceptance: After reset every listed item has the stated value, including after a previous fault.
+  allocation: fsw/pcf::reset
+  status: draft
