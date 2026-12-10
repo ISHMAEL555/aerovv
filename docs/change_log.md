@@ -209,7 +209,7 @@ applicable while ASM-12 holds. SYS-002, SYS-005, HLR-001, HLR-002 and LLR-004 re
 |---|---|
 | Date | 2026-12-10 |
 | Found by | ER1-08 work (actuator rate limit), before CR-006. Prototype in a scratch copy of the simulator; no committed code involved |
-| GitHub issue | Not opened: raising it publishes it on the public repository and needs Ishmael's go-ahead. This entry holds the full text |
+| GitHub issue | [ISHMAEL555/aerovv#1](https://github.com/ISHMAEL555/aerovv/issues/1), label `problem-report`, opened 2026-12-10 with Ishmael's go-ahead |
 | Observed | With the sim actuator rate-limited to the datasheet servo speed (6.16–8.06 rad/s, Hitec HS-5087MH 0.17–0.13 s/60°), a **healthy** actuator is declared failed: Fallback mode, fault source elevator, 0.04 s after the step in TP-001 (nominal 5° steps), TP-007 (F6) and TP-011. The lowest rate that avoids it is 14.1 rad/s for TP-001 and 21.9 rad/s for TP-007 |
 | Expected | SYS-006 acceptance: "with a healthy actuator anywhere in the allocated range … no elevator fault is declared"; SYS-010: no mode change on saturation alone |
 | Requirements | SYS-006, SYS-010, HLR-007, HLR-020, LLR-024 |
@@ -267,5 +267,5 @@ an elevator fault (PR-001 fixed), the command never changes by more than 0.03554
 frame, and the elevator monitor's healthy margin improved from 0.049 to 0.014 rad.
 Costs: jam detection 0.04 → 0.07 s; Fallback reaches trim up to 0.44 s after entry. The
 actuator allocation rests on a no-load servo rating (limitation). SYS-007, SYS-015,
-HLR-027, LLR-022 and LLR-025 are `draft` pending Ishmael's re-review. PR-001's GitHub
-issue is not opened (needs Ishmael's go-ahead).
+HLR-027, LLR-022 and LLR-025 are `draft` pending Ishmael's re-review. PR-001 is GitHub issue
+[ISHMAEL555/aerovv#1](https://github.com/ISHMAEL555/aerovv/issues/1).
