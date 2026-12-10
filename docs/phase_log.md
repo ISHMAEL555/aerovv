@@ -685,7 +685,7 @@ About 0.1 h of build session (03:33–03:38 UTC).
 
 **Date:** 2026-12-10
 **Exit criterion:** One push regenerates the matrix and all evidence.
-**Status:** Met. CI run 48466592034 (commit `aabcc11`) is green end to end:
+**Status:** Met. CI run 48466592034 (commit `857948e`) is green end to end:
 - build;
 - ctest (TC, MV, AN);
 - pytest (closed loop);
