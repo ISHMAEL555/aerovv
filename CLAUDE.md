@@ -205,7 +205,8 @@ cmake --preset default && cmake --build --preset default
 ctest --preset default --output-junit junit.xml   # path is relative to build/default/
 cmake --preset coverage && cmake --build --preset coverage && ctest --preset coverage
 gcovr -r . --filter src/fsw --html-details build/coverage/index.html
-cppcheck --enable=all --error-exitcode=1 src/fsw
+cppcheck --enable=all --error-exitcode=1 --std=c++17 --language=c++ --suppress=missingIncludeSystem --suppress=unusedFunction --suppress=checkersReport --quiet src/fsw
+# unusedFunction: src/fsw is a library whose callers (sim, tests) are outside the checked scope
 pytest tests/closed_loop --junitxml=build/pytest.xml
 python3 tools/trace_matrix.py
 ```

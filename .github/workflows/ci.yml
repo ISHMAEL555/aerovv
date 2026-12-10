@@ -17,8 +17,15 @@ jobs:
       - name: Build
         run: cmake --build --preset default -j
 
-      - name: Test
+      - name: Test (unit, model validation, analyses)
         run: ctest --preset default --output-junit junit.xml
+
+      - name: Static analysis (cppcheck, src/fsw)
+        run: |
+          sudo apt-get install -y cppcheck
+          cppcheck --enable=all --error-exitcode=1 --std=c++17 --language=c++ \
+            --suppress=missingIncludeSystem --suppress=unusedFunction --suppress=checkersReport \
+            --quiet src/fsw
 
       - name: Upload test results
         if: always()
