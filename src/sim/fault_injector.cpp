@@ -8,7 +8,7 @@ FaultInjector::FaultInjector(const FaultConfig& cfg)
 bool FaultInjector::active(double t) const {
     // Half a microsecond of slack so a start time on a frame boundary is not missed
     // through floating-point rounding of t = k * 0.01.
-    return cfg_.type != FaultType::None && t >= cfg_.t_start - 5e-7;
+    return cfg_.type != FaultType::None && t >= cfg_.t_start - 5e-7 && t < cfg_.t_end - 5e-7;
 }
 
 void FaultInjector::apply(double t, SensorReading& q, SensorReading& theta) {

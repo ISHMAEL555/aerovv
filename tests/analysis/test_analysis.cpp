@@ -47,7 +47,7 @@ struct RunResult {
 RunResult run_unmonitored(FaultType fault, double step_sign, double duration) {
     Gyro gyro(1U);
     AttitudeSensor att;
-    FaultInjector inj({fault, kFaultTime, std::nan("")});
+    FaultInjector inj({fault, kFaultTime, std::nan(""), std::numeric_limits<double>::infinity()});
     const Trim trim = compute_trim();
     SimState s{PlantState{trim.alpha, 0.0, trim.alpha}, trim.de};
     fsw::FreshnessState qf{0U, false}, tf{0U, false};

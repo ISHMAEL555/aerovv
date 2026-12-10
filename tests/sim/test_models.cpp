@@ -13,6 +13,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <limits>
 #include <cstdio>
 #include <vector>
 
@@ -171,35 +172,40 @@ TEST(Model, MV_006_sensor_noise_and_sequence) {
 // Validates: fault injector behaviours F1-F5, F7
 TEST(Model, MV_007_fault_injector) {
     SensorReading q{0.1, true, 7U}, th{0.05, true, 7U};
-    FaultInjector none({FaultType::QDropout, 1.0, 0.0});
+    FaultInjector none({FaultType::QDropout, 1.0, 0.0, std::numeric_limits<double>::infinity()});
     none.apply(0.99, q, th);
     EXPECT_TRUE(q.valid);  // before onset: untouched
     none.apply(1.0, q, th);
     EXPECT_FALSE(q.valid);  // F1
 
-    FaultInjector stale({FaultType::QStale, 0.0, 0.0});
+    FaultInjector stale({FaultType::QStale, 0.0, 0.0, std::numeric_limits<double>::infinity()});
     SensorReading q1{0.2, true, 1U}, q2{0.3, true, 2U};
     stale.apply(0.0, q1, th);
     stale.apply(0.01, q2, th);
     EXPECT_EQ(q2.value, 0.2);  // F2: value frozen
     EXPECT_EQ(q2.seq, 1U);     // F2: counter frozen
 
-    FaultInjector bad({FaultType::QValue, 0.0, std::nan("")});
+    FaultInjector bad({FaultType::QValue, 0.0, std::nan(""), std::numeric_limits<double>::infinity()});
     SensorReading q3{0.2, true, 3U};
     bad.apply(0.0, q3, th);
     EXPECT_TRUE(std::isnan(q3.value));  // F3
     EXPECT_TRUE(q3.valid);
 
-    FaultInjector tinv({FaultType::ThetaInvalid, 0.0, 0.0});
+    FaultInjector tinv({FaultType::ThetaInvalid, 0.0, 0.0, std::numeric_limits<double>::infinity()});
     SensorReading th2{0.05, true, 9U};
     tinv.apply(0.0, q3, th2);
     EXPECT_FALSE(th2.valid);  // F4
 
-    FaultInjector stuck({FaultType::ElevatorStuck, 2.0, 0.0});
+    FaultInjector stuck({FaultType::ElevatorStuck, 2.0, 0.0, std::numeric_limits<double>::infinity()});
     EXPECT_FALSE(stuck.elevator_stuck(1.99));
     EXPECT_TRUE(stuck.elevator_stuck(2.0));  // F5
 
-    FaultInjector drift({FaultType::ThetaDrift, 1.0, 0.002});
+    FaultInjector clears({FaultType::QDropout, 1.0, 0.0, 2.0});
+    SensorReading qc{0.1, true, 1U};
+    clears.apply(2.0, qc, th);
+    EXPECT_TRUE(qc.valid);  // t_end: fault cleared (latching scenarios)
+
+    FaultInjector drift({FaultType::ThetaDrift, 1.0, 0.002, std::numeric_limits<double>::infinity()});
     SensorReading th3{0.05, true, 1U};
     drift.apply(3.0, q3, th3);
     EXPECT_NEAR(th3.value, 0.05 + 0.004, 1e-12);  // F7
