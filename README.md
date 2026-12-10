@@ -73,5 +73,5 @@ Outputs:
 
 ## Status
 
-All phases (0–9) complete. Reviews after Phase 1 are self-reviews; the owner's
+All phases (0–9) complete. Reviews from Phase 2 onward are self-reviews; the owner's
 independent review is pending (see the report, §10).
