@@ -209,8 +209,9 @@ ctest --preset coverage   # runs only requirement-based TC_ tests
 gcovr -r . --filter src/fsw --object-directory build/coverage-build --decisions --exclude-unreachable-branches --exclude-throw-branches --html-details build/coverage/index.html --json-summary build/coverage/summary.json --txt
 cppcheck --enable=all --error-exitcode=1 --std=c++17 --language=c++ --suppress=missingIncludeSystem --suppress=unusedFunction --suppress=checkersReport --quiet src/fsw
 # unusedFunction: src/fsw is a library whose callers (sim, tests) are outside the checked scope
-pytest tests/closed_loop --junitxml=build/pytest.xml
-python3 tools/trace_matrix.py
+pytest tests/closed_loop --junitxml=build/pytest.xml   # needs the default build
+python3 tools/trace_matrix.py   # needs ctest junit.xml and build/pytest.xml; exits 1 on any gap
+pytest tests/tools -q            # trace tool self-tests (planted gaps)
 ```
 
 ## README compliance disclaimer (use verbatim)
