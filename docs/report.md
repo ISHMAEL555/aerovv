@@ -34,10 +34,11 @@ fault monitoring, using the assurance chain as the product: hazard → requireme
 - **Verification:**
   - 53 requirement-based unit and integration tests, with a normal and a robustness
     test for every LLR;
-  - 75 closed-loop cases across 15 test procedures and 25 scenarios (faults F1–F7,
+  - 96 closed-loop cases across 17 test procedures and 32 scenarios (faults F1–F7,
     latching, invalid reference, actuator allocation edge, jam at an arbitrary
     position, runaway, feedback fault, simultaneous faults, fallback entry from a
-    transient; the command rate limit and a false-alarm check run on every scenario);
+    transient, gyro bias, polarity and stuck value, attitude bias, sensor latency; the
+    command rate limit and a false-alarm check run on every scenario);
   - 100 % statement, decision and (masking) MC/DC coverage from requirement-based tests
     only.
 - **Trace:** 68/68 requirements verified by passing tests, 0 gaps; all 11 FMEA failure
@@ -51,6 +52,8 @@ fault monitoring, using the assurance chain as the product: hazard → requireme
   - one design defect found when a realistic actuator slew limit was added (PR-001):
     the elevator monitor declared a healthy actuator failed. Fixed by CR-006 (FSW
     command rate limit);
+  - a reversed gyro polarity is not detectable and gives a sustained ±15° pitch
+    oscillation (TP-016), the worst undetected sensor case found;
   - elevator jam and runaway are detected in 0.05 s but cannot be recovered by the
     PCF (residual risk R-04): a runaway pitches the aircraft down 68° in one second;
   - one residual risk (slow attitude drift, F7) quantified: a 5° unannunciated attitude
@@ -85,7 +88,7 @@ Sources: [FHA](safety/FHA.md), [FMEA](safety/FMEA.md).
 - **FMEA.** It maps every fault scenario F1–F7 to an equipment failure mode and records
   three undetectable residual risks:
   - R-01: slow attitude drift;
-  - R-02: gyro bias;
+  - R-02: gyro bias or scale error (a reversed polarity is the worst case, TP-016);
   - R-03: stuck gyro with a live sequence counter.
 
   It also records one detected but unrecoverable risk (CR-007):
@@ -155,7 +158,7 @@ Source: [SVP](plans/SVP.md).
 | Level | What | Expected results from |
 |---|---|---|
 | Unit / integration | Each LLR, normal + robustness (TC_001..053) | LLR text |
-| Closed loop | HLR / SYS, written procedures TP-001..015, unmodified FSW in the sim | SYS/HLR acceptance criteria |
+| Closed loop | HLR / SYS, written procedures TP-001..017, unmodified FSW in the sim | SYS/HLR acceptance criteria |
 | Model validation | Simulator vs hand calculation (MV_001..007) | CONOPS §5–6 |
 | Analysis | Constants and time budgets (AN_001..003) | TBD register, control design |
 | Structural coverage | Statement + decision (Level B); MC/DC demonstration | TC_ tests only |
@@ -170,11 +173,11 @@ Source: [SVP](plans/SVP.md).
 | Evidence | Passed / run |
 |---|---|
 | Unit and integration tests, requirement-based (TC_) | 53/53 |
-| Closed-loop test cases (pytest, TP-001..TP-015) | 75/75 |
+| Closed-loop test cases (pytest, TP-001..TP-017) | 96/96 |
 | Model validation of the simulator (MV_) | 7/7 |
 | Analyses justifying constants (AN_) | 3/3 |
 
-Trace matrix: **Result: PASS.** 68/68 requirements verified by passing tests; 70 requirement-based tests, 80 results read; 0 gap(s).
+Trace matrix: **Result: PASS.** 68/68 requirements verified by passing tests; 73 requirement-based tests, 83 results read; 0 gap(s).
 <!-- END GENERATED: verification -->
 
 ### 7.2 Structural coverage *(generated)*
@@ -233,6 +236,13 @@ Values printed by the tests in this run:
 | `test_tp012_feedback_bias_nuisance_fallback` | detection_time_s = 0.03 |
 | `test_tp014_fallback_entry_during_transient[tp014_entry_off_trim-2.06]` | cmd_off_trim_at_entry_rad = 0.2494, frames_to_trim = 7, max_abs_alpha_10s_rad = 0.06012, q_at_entry_deg_s = -11.44 |
 | `test_tp014_fallback_entry_during_transient[tp014_entry_peak_q-2.14]` | cmd_off_trim_at_entry_rad = 0.1699, frames_to_trim = 4, max_abs_alpha_10s_rad = 0.1055, q_at_entry_deg_s = 31.17 |
+| `test_tp016_gyro_errors_not_detectable[tp016_q_bias-None]` | max_abs_alpha_rad = 0.0536, max_abs_error_after_onset_deg = 0.04755, max_abs_error_last_5s_deg = 0.004376, max_abs_q_deg_s = 0.3523 |
+| `test_tp016_gyro_errors_not_detectable[tp016_q_polarity-10.0]` | max_abs_alpha_rad = 0.2465, max_abs_error_last_5s_deg = 15.65, max_abs_q_deg_s = 111.8 |
+| `test_tp016_gyro_errors_not_detectable[tp016_q_stuck_hold-10.0]` | max_abs_alpha_rad = 0.1265, max_abs_error_last_5s_deg = 0, max_abs_q_deg_s = 40.3, overshoot_deg = 1.436, settling_s = 1.66 |
+| `test_tp016_gyro_errors_not_detectable[tp016_q_stuck_peak-2.0]` | max_abs_alpha_rad = 0.1115, max_abs_error_last_5s_deg = 0, max_abs_q_deg_s = 32.3, overshoot_deg = 0.4773, settling_s = 0.62 |
+| `test_tp017_attitude_bias_not_detectable` | true_attitude_error_at_end_deg = -5.002 |
+| `test_tp017_sensor_latency_probe[tp017_latency_1]` | overshoot_down_deg = 1.608, overshoot_up_deg = 0.7261, settling_down_s = 2.12, settling_up_s = 1.6 |
+| `test_tp017_sensor_latency_probe[tp017_latency_2]` | overshoot_down_deg = 1.756, overshoot_up_deg = 0.7608, settling_down_s = 2.09, settling_up_s = 1.59 |
 <!-- END GENERATED: closed_loop -->
 
 <!-- BEGIN GENERATED: figures -->
@@ -257,7 +267,14 @@ Figures (generated, not committed): `build/report/tp001_nominal_steps.png`, `bui
 - **Fallback entry from a transient (TP-014):** entry at the peak pitch rate (31 °/s)
   reaches trim in 4 frames; |α| stays below 0.11 rad.
 - **False-alarm check (TP-015):** no mode change before the first injected fault in any
-  of the 25 scenarios. A check, not a rate.
+  of the 32 scenarios. A check, not a rate.
+- **Gyro errors (TP-016):** none is detectable, by design. A bias is absorbed by the
+  integrator (0.004° steady error per °/s). A frozen value removes rate damping but stays
+  stable (overshoot 1.4° against 0.7°). **A reversed polarity gives a sustained ±15°
+  pitch oscillation** at up to 112 °/s, below the gyro full scale, so it is never
+  rejected.
+- **Attitude bias and latency (TP-017):** a 5° attitude bias is followed, as F7. 10 and
+  20 ms of sensor latency change overshoot by at most 0.2° and keep SYS-001.
 
 ## 8. Change control
 
@@ -298,6 +315,8 @@ Source: [change_log.md](change_log.md).
 | 10 | Review | With the actuator slew-limited to the reference servo's speed (6.16 rad/s), a healthy elevator was declared failed on a nominal 5° step and in F6 (PR-001) | Design defect: the monitor and gain sizing assumed an actuator with no rate limit. Fixed by CR-006; stuck-elevator detection 0.04 → 0.07 s |
 | 11 | Review | TP-012: a runaway is detected in 0.05 s, but the aircraft pitches down 68° in one second while α stays below the 0.47 rad stall criterion. The α-based time-to-hazard measure (AN_001, AN_003) would not have seen it | Recorded as residual risk R-04 (detected, not recoverable by the PCF). TP-012 records pitch change instead of α. Using α alone as "the hazard" is a limitation of AN_001/AN_003 (§10) |
 | 12 | Review | TP-014 first timed the attitude fault at 2.05 s and entered Fallback at only 8 °/s, which did not test "high pitch rate" | Test design. Re-timed from TP-001's response: entry at the 31 °/s peak (+5°) and at the largest command offset (−5°) |
+| 13 | Review | TP-016: FMEA FM-04 (rev. 0) said a gyro bias gives "a small attitude offset in Normal mode". Measured: the integrator removes it (0.004° steady per °/s) | Analysis error in the FMEA, corrected in rev. 6 |
+| 14 | Review | TP-016: a reversed gyro polarity is accepted (valid, in range, fresh) and drives a sustained ±15° pitch oscillation with no annunciation | Residual risk R-02 updated; the strongest argument for the attitude/rate consistency check (ER1-11), which would see q opposing dθ/dt |
 
 One problem report was raised, PR-001 (finding 10), a design defect found by adding a
 realistic actuator model, not by a test of the original requirements. All other
@@ -308,7 +327,8 @@ deviations were in test design, in the first control design, or in the monitor d
 
 **Residual safety risks (FMEA §2):**
 - R-01: slow attitude drift, quantified in TP-008;
-- R-02: gyro bias;
+- R-02: gyro bias or scale error; a reversed polarity gives a sustained ±15° pitch
+  oscillation (TP-016);
 - R-03: stuck gyro with a live counter;
 - a jam that sits within 0.10 rad of a healthy actuator's expected position (TP-012:
   found after 0.16 s, once the controller commands away from it);

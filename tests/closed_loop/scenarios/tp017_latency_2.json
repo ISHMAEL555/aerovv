@@ -1,0 +1,1 @@
+{"name": "TP-017c nominal steps with 2 frames sensor latency (probe)", "duration": 30.0, "seed": 40, "sensor_delay_frames": 2, "reference": [{"t": 2.0, "offset": 0.08727}, {"t": 16.0, "offset": -0.08727}]}

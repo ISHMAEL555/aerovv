@@ -37,6 +37,22 @@ void FaultInjector::apply(double t, SensorReading& q, SensorReading& theta) {
         case FaultType::ThetaDrift:
             theta.value += cfg_.value * (t - cfg_.t_start);
             break;
+        case FaultType::QBias:
+            q.value += cfg_.value;
+            break;
+        case FaultType::QScale:
+            q.value *= cfg_.value;
+            break;
+        case FaultType::QStuckLive:
+            if (!captured_) {
+                q_frozen_ = q;
+                captured_ = true;
+            }
+            q.value = q_frozen_.value;  // counter and flag stay live
+            break;
+        case FaultType::ThetaBias:
+            theta.value += cfg_.value;
+            break;
         case FaultType::ElevatorStuck:
         case FaultType::ElevatorJamAt:
         case FaultType::ElevatorRunaway:

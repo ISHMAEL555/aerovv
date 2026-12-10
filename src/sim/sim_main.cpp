@@ -9,12 +9,14 @@
 //     "seed": 1,                                 // gyro noise seed
 //     "actuator_tau": 0.016352,                  // optional, s (allocation range, actuator.hpp)
 //     "actuator_rate": 6.159986,                 // optional, rad/s slew limit (>= allocation, CR-006)
+//     "sensor_delay_frames": 1,                  // optional, both sensors delivered N frames late (ER1-09)
 //     "reference": [{"t": 2.0, "offset": 0.08727}],  // theta_ref = theta_trim + offset (rad) from t
 //     "fault": {"type": "q_dropout", "t_start": 5.0, "value": 0.0, "t_end": 6.0}  // optional; t_end optional
 //     "faults": [{...}, {...}]                   // optional, several faults (CR-007); same fields
 //   }
 // Fault types: q_dropout, q_stale, q_value, theta_invalid, elevator_stuck, theta_drift,
-// elevator_jam_at, elevator_runaway, elevator_feedback_bias (CR-007).
+// elevator_jam_at, elevator_runaway, elevator_feedback_bias (CR-007),
+// q_bias, q_scale, q_stuck_live, theta_bias (ER1-20 / ER1-09).
 // "value" and reference "offset" may be a number or "nan", "inf", "-inf".
 //
 // Each 0.01 s frame: sample sensors -> inject faults -> PCF step -> log -> integrate plant.
@@ -22,7 +24,9 @@
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <deque>
 #include <limits>
+#include <utility>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -73,6 +77,10 @@ FaultConfig parse_one_fault(const nlohmann::json& f) {
     else if (type == "elevator_jam_at") t = FaultType::ElevatorJamAt;
     else if (type == "elevator_runaway") t = FaultType::ElevatorRunaway;
     else if (type == "elevator_feedback_bias") t = FaultType::ElevatorFeedbackBias;
+    else if (type == "q_bias") t = FaultType::QBias;
+    else if (type == "q_scale") t = FaultType::QScale;
+    else if (type == "q_stuck_live") t = FaultType::QStuckLive;
+    else if (type == "theta_bias") t = FaultType::ThetaBias;
     else throw std::runtime_error("unknown fault type: " + type);
     return FaultConfig{t, f["t_start"].get<double>(), f.contains("value") ? parse_value(f["value"]) : 0.0,
                        f.contains("t_end") ? f["t_end"].get<double>() : kNever};
@@ -132,9 +140,14 @@ int main(int argc, char** argv) {
     Pcf pcf;
     const double tau = j.value("actuator_tau", kActuatorTau);
     const double rate_max = j.value("actuator_rate", kActuatorRateMin);
+    const unsigned delay = j.value("sensor_delay_frames", 0U);
+    std::deque<std::pair<SensorReading, SensorReading>> pipe;  // (q, theta) in transit
 
     const Trim trim = compute_trim();
     SimState s{PlantState{trim.alpha, 0.0, trim.alpha}, trim.de};
+    for (unsigned i = 0; i < delay; ++i) {  // sensors already running at trim before t = 0
+        pipe.emplace_back(gyro.sample(s.plant.q), attitude.sample(s.plant.theta));
+    }
     std::ofstream out(argv[2]);
     out << "t,theta_ref,alpha,q,theta,de_cmd,de_pos,q_meas,q_valid,q_seq,theta_meas,theta_valid,"
            "mode,fault_source,disp_pitch_valid,disp_pitch,disp_pitch_fail\n";
@@ -151,6 +164,10 @@ int main(int argc, char** argv) {
             de_reported = f.reported_position(t, de_reported);
             stuck = stuck || f.elevator_stuck(t);
         }
+        pipe.emplace_back(q, theta);  // transport delay: deliver the sample taken `delay` frames ago
+        q = pipe.front().first;
+        theta = pipe.front().second;
+        pipe.pop_front();
         const double ref = reference_at(t, trim.alpha, steps);
         const FswInputs in{ref, to_fsw(theta), to_fsw(q), de_reported};
         const FswOutputs o = pcf.step(in);

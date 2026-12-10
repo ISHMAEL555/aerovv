@@ -21,7 +21,7 @@ cmake --build --preset default -j
 step "Unit (TC_), model-validation (MV_) and analysis (AN_) tests"
 ctest --preset default --output-junit junit.xml --test-output-size-passed 65536
 
-step "Closed-loop tests (TP-001..TP-015)"
+step "Closed-loop tests (TP-001..TP-017)"
 rm -f build/closed_loop/metrics.json
 "$PY" -m pytest tests/closed_loop -q --junitxml=build/pytest.xml
 

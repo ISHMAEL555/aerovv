@@ -1,0 +1,1 @@
+{"name": "TP-017a attitude bias +5 deg in hold", "duration": 30.0, "seed": 38, "fault": {"type": "theta_bias", "t_start": 5.0, "value": 0.08727}}
