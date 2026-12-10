@@ -21,7 +21,7 @@ The controller is deliberately simple. The product is the assurance chain:
 | Software | C++17 `src/fsw`, Level B-style: `-Werror`, cppcheck clean, no dynamic memory, every function traced |
 | Verification | 53 unit/integration tests (normal + robustness per LLR), 75 closed-loop test cases over 25 fault and nominal scenarios (F1–F7, actuator fault classes, simultaneous faults), 7 simulator validation tests, 3 analyses |
 | Coverage | 100 % statement, decision and masking MC/DC, from requirement-based tests only |
-| Trace | 68/68 requirements verified, 0 gaps; the CI job fails on any gap |
+| Trace | 68/68 requirements verified, 0 gaps; fault-mode matrix: 11/11 FMEA failure modes tested, residual risk or outside the boundary; the CI job fails on any gap |
 
 The full story is in the [final report](docs/report.md). For interview preparation, see
 the [defence sheet](docs/defence_sheet.md).

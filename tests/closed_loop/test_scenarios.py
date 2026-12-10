@@ -56,6 +56,7 @@ def test_tp002_tp003_pitch_rate_loss_degraded(run_scenario, metrics, scenario, t
 
     Verifies: SYS-002, SYS-003, SYS-004, SYS-011, SYS-012, HLR-001, HLR-003, HLR-005, HLR-009, HLR-013, HLR-015, HLR-016, HLR-022
     Procedure: TP-002, TP-003
+    FailureModes: FM-01, FM-02a
     """
     log = run_scenario(scenario)
     assert_mode_change(log, t_first_rejected, DEGRADED, SRC_Q)
@@ -73,6 +74,7 @@ def test_tp004_pitch_rate_corrupt_value(run_scenario, scenario):
 
     Verifies: SYS-002, SYS-009, HLR-001, HLR-005, HLR-009, HLR-018
     Procedure: TP-004
+    FailureModes: FM-03
     """
     log = run_scenario(scenario)
     assert_mode_change(log, 5.0, DEGRADED, SRC_Q)
@@ -84,6 +86,7 @@ def test_tp004_single_frame_glitch_rides_through(run_scenario):
 
     Verifies: SYS-002, HLR-005
     Procedure: TP-004
+    FailureModes: FM-03
     """
     log = run_scenario("tp004_single_frame_glitch")
     assert log.q_meas[log.idx(5.0)] != log.q_meas[log.idx(5.0)]  # NaN injected
@@ -95,6 +98,7 @@ def test_tp005_attitude_invalid_fallback_and_display(run_scenario):
 
     Verifies: SYS-005, SYS-007, SYS-012, SYS-013, HLR-002, HLR-006, HLR-010, HLR-013, HLR-017, HLR-023, HLR-024
     Procedure: TP-005
+    FailureModes: FM-05
     """
     log = run_scenario("tp005_f4_theta_invalid")
     assert_mode_change(log, 10.0, FALLBACK, SRC_THETA)
@@ -110,6 +114,7 @@ def test_tp006_elevator_stuck_fallback(run_scenario, metrics):
 
     Verifies: SYS-006, SYS-007, SYS-012, HLR-007, HLR-011, HLR-020
     Procedure: TP-006
+    FailureModes: FM-07
     """
     log = run_scenario("tp006_f5_elevator_stuck")
     # independent re-computation of the monitor from the log (expected-position model, HLR-020)
@@ -172,6 +177,7 @@ def test_tp008_slow_attitude_drift_not_detected(run_scenario, metrics):
 
     Verifies: SYS-014
     Procedure: TP-008
+    FailureModes: FM-06
     """
     log = run_scenario("tp008_f7_theta_drift")
     assert all(m == NORMAL for m in log.mode)          # no detection: expected (R-01)
@@ -190,6 +196,7 @@ def test_tp009_modes_latch_after_fault_clears(run_scenario, scenario, mode, sour
 
     Verifies: SYS-008, HLR-012, HLR-024
     Procedure: TP-009
+    FailureModes: FM-01, FM-05
     """
     log = run_scenario(scenario)
     assert_mode_change(log, 5.0, mode, source)
@@ -261,6 +268,7 @@ def test_tp012_actuator_fault_classes(run_scenario, metrics, scenario):
 
     Verifies: SYS-006, SYS-012, HLR-007, HLR-011, HLR-013, HLR-020
     Procedure: TP-012
+    FailureModes: FM-07, FM-08
     """
     log = run_scenario(scenario)
     k = monitor_confirm_index(log, lambda i: log.de_pos[i])
@@ -284,6 +292,7 @@ def test_tp012_feedback_bias_nuisance_fallback(run_scenario, metrics):
 
     Verifies: SYS-006, SYS-012, HLR-007, HLR-011
     Procedure: TP-012
+    FailureModes: FM-09
     """
     log = run_scenario("tp012_feedback_bias")
     onset = log.idx(5.0)
@@ -308,6 +317,7 @@ def test_tp013_simultaneous_and_sequential_faults(run_scenario, scenario, change
 
     Verifies: SYS-008, SYS-012, HLR-010, HLR-011, HLR-012, HLR-013
     Procedure: TP-013
+    FailureModes: FM-01, FM-05, FM-09
     """
     log = run_scenario(scenario)
     observed = [(round(i * T, 2), log.mode[i], log.fault_source[i])
@@ -324,6 +334,7 @@ def test_tp014_fallback_entry_during_transient(run_scenario, metrics, scenario, 
 
     Verifies: SYS-005, SYS-007, SYS-015, HLR-010, HLR-017, HLR-027
     Procedure: TP-014
+    FailureModes: FM-05
     """
     log = run_scenario(scenario)
     assert_mode_change(log, t_fault, FALLBACK, SRC_THETA)

@@ -79,7 +79,10 @@ Phase 6 to show the effect, and the result is documented as "not detectable".
 | TP-012 feedback bias (CR-007) | FM-09 | Fallback (nuisance; source cannot be isolated) |
 | TP-013 simultaneous faults (CR-007) | FM-01 + FM-05; FM-01 + FM-09 | Prioritised mode and source |
 
-All seven scenarios, and the CR-007 additions, are traced. Every row with PCF detection maps to at least one
+All seven scenarios, and the CR-007 additions, are traced. Since ER1-18 the trace tool
+generates this mapping from test tags (`FailureModes:`) as `build/trace/fault_mode_matrix.md`
+and fails CI if a failure mode has no passing test, no residual risk and is inside the
+boundary (check C9); this table is kept as the readable summary. Every row with PCF detection maps to at least one
 system requirement in `requirements/system.yaml`.
 
 ---

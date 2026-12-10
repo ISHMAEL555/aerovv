@@ -65,6 +65,8 @@ jobs:
             echo
             if [ -f build/trace/trace_matrix.md ]; then sed -n '5p' build/trace/trace_matrix.md; fi
             echo
+            if [ -f build/trace/fault_mode_matrix.md ]; then sed -n '3,$p' build/trace/fault_mode_matrix.md; fi
+            echo
             echo '### Coverage (src/fsw, TC_ tests)'
             echo '```'
             cat build/coverage/summary.txt 2>/dev/null || echo "not produced"

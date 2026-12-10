@@ -103,3 +103,19 @@ def test_TQ_007_requirement_without_test_fails(repo):
     code, report = run_tool(repo)
     assert code == 1
     assert "C6 HLR-004 has no passing test" in report
+
+
+def test_TQ_008_failure_mode_without_test_or_residual_risk_fails(repo):
+    edit(repo / "tests/closed_loop/test_scenarios.py", "FailureModes: FM-01, FM-02a\n", "FailureModes: FM-01\n")
+    code, report = run_tool(repo)
+    assert code == 1
+    assert "C9 FM-02a has no passing test, no residual risk and is inside the boundary" in report
+    matrix = (repo / "build/trace/fault_mode_matrix.md").read_text()
+    assert "| FM-02a |" in matrix and "| GAP |" in matrix
+
+
+def test_TQ_009_unknown_failure_mode_tag_fails(repo):
+    edit(repo / "tests/closed_loop/test_scenarios.py", "    FailureModes: FM-09\n", "    FailureModes: FM-99\n")
+    code, report = run_tool(repo)
+    assert code == 1
+    assert "C9 test test_tp012_feedback_bias_nuisance_fallback names unknown failure mode FM-99" in report
