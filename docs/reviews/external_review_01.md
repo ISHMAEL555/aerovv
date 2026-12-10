@@ -19,7 +19,7 @@ Disposition: **A** = Accept, **PA** = Partially accept, **R** = Reject.
 | ER1-03 | CR-03 | Counter inequality is the only freshness check | PA | Accurate: any counter change is accepted, so backward jumps or replays pass. Add an interface contract and a progression check (counter must advance by exactly 1). Sample age stays N/A while synchronous sampling (ASM-12) holds | CR-005 (b) |
 | ER1-04 | CR-04 | Actuator monitor detection coverage and false-alarm performance | A | False alarms only shown in nominal runs at the two τ ends; detection only for a jam at its current position; the undetectable band (jam within 0.10 rad of expected) is named but not measured | CR-007 (d) for the false-alarm check over all nominal runs and the fault-class scenarios; CR-008 for detection coverage and latency (with ER1-13) |
 | ER1-05 | CR-05 | Remove claims that fixed trim guarantees safety | PA | No "guarantee" wording exists; the two benign-trim claims under ER1-01 are the same issue | CR-004 (a) |
-| ER1-06 | CR-06 | Validate beyond 25 m/s | PA | Declare the envelope as the single trim point and record it as a limitation. Multi-point validation needs new trim derivations per speed: out of scope | CONOPS revision, planned after (d) |
+| ER1-06 | CR-06 | Validate beyond 25 m/s | PA | Declare the envelope as the single trim point and record it as a limitation. Multi-point validation needs new trim derivations per speed: out of scope | CONOPS rev. 7 §6a (§3; done) |
 | ER1-07 | CR-07 | Parameter sweeps | PA | Sweep actuator τ and sensor latency with the existing analysis harness. Airspeed, density and CG sweeps depend on ER1-06 and are deferred | New analysis test, planned after (d) |
 | ER1-08 | CR-08 | Actuator rate limit and saturation recovery | A | No rate limit is modelled (ASM-12). The rate value must be sourced or allocated (rule 3) before F6 is re-run. Doing so found design defect PR-001 (false elevator fault with a servo-speed actuator) | CR-006 (c), fixing PR-001 |
 | ER1-09 | CR-09 | Attitude-sensor noise, bias, drift, latency | PA | Drift exists (F7). Add constant bias and latency as scenario parameters. Noise stays zero until a sourced value exists (rule 3) | TP-017 (§3; done with ER1-20) |
@@ -219,4 +219,13 @@ ARP4754B DAL mapping, and the hazard table's world effects.
 addition: a redundant architecture could argue independence and recover part of the
 DAL reduction that FHA §4 rationale 2 cannot take today. No requirement change; the
 classifications stay as they are while ASM-13 holds.
+
+### ER1-06 — Declared envelope
+
+**Change.** CONOPS rev. 7 §6a lists what the evidence covers (one design point;
+references ±5° plus the 30° F6 step; actuator τ across its allocation and slew at its
+slowest allocated rate; sensor latency 0–20 ms; the 32 fault scenarios; runs up to 65 s)
+and what it does not (other speeds, altitudes, mass and CG; bank; gusts; phugoid and
+long-term behaviour; other flight phases; attitude noise and servo load; hardware). The
+report's §10 points to it. Documentation only; no prediction to test.
 
