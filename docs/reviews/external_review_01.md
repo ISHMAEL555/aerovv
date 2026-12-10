@@ -15,7 +15,7 @@ Disposition: **A** = Accept, **PA** = Partially accept, **R** = Reject.
 | ER1 | Reviewer ID | Finding (short) | Disposition | Rationale | Becomes |
 |---|---|---|---|---|---|
 | ER1-01 | CR-01 | Safe mode is not inherently a safe state | A | Trim elevator is right only for the trim condition; SYS-007 rationale and FHA HAZ-08 claim the aircraft "stays near" trimmed flight, and report finding 9 already shows a drift from a climb | CR-004 (a) |
-| ER1-02 | CR-02 | Reassess classifications that rely on sparsely populated areas | PA | Reliance is already explicit and flagged (FHA §2, ASM-13). Keep the classification; add a written sensitivity: what changes (Catastrophic, DAL A, affected SYS) if ASM-13 is removed | FHA revision, planned after (d); no requirement change |
+| ER1-02 | CR-02 | Reassess classifications that rely on sparsely populated areas | PA | Reliance is already explicit and flagged (FHA §2, ASM-13). Keep the classification; add a written sensitivity: what changes (Catastrophic, DAL A, affected SYS) if ASM-13 is removed | FHA rev. 2 §4a (§3; done); no requirement change |
 | ER1-03 | CR-03 | Counter inequality is the only freshness check | PA | Accurate: any counter change is accepted, so backward jumps or replays pass. Add an interface contract and a progression check (counter must advance by exactly 1). Sample age stays N/A while synchronous sampling (ASM-12) holds | CR-005 (b) |
 | ER1-04 | CR-04 | Actuator monitor detection coverage and false-alarm performance | A | False alarms only shown in nominal runs at the two τ ends; detection only for a jam at its current position; the undetectable band (jam within 0.10 rad of expected) is named but not measured | CR-007 (d) for the false-alarm check over all nominal runs and the fault-class scenarios; CR-008 for detection coverage and latency (with ER1-13) |
 | ER1-05 | CR-05 | Remove claims that fixed trim guarantees safety | PA | No "guarantee" wording exists; the two benign-trim claims under ER1-01 are the same issue | CR-004 (a) |
@@ -196,4 +196,27 @@ later CR.
 **Slip caught in review of the first output:** the W = 5 s cell for the fault at 2.10 s
 first showed 2.90 s, an artefact of the window not being full until 5 s. The script now
 reports n/a for such cells.
+
+
+### ER1-02 — FHA sensitivity to ASM-13
+
+**Change.** FHA rev. 2 gains §4a, "Sensitivity to ASM-13". The classification is kept
+(disposition PA); the section states what changes if the operational limitation is
+removed. It uses only what the FHA already sources: ref. [2] Table 1 objectives,
+ARP4754B DAL mapping, and the hazard table's world effects.
+
+**Expected outcome** (before writing):
+
+| Item | Expected |
+|---|---|
+| Hazards that change | HAZ-01..HAZ-06 (each cites ground impact under ASM-13) → Catastrophic. HAZ-07, HAZ-08 stay Major (no world effect cited) |
+| FDAL / IDAL | B → **A** for FN-01 and FN-02; the single unpartitioned software item → Level A-style |
+| Objective | Extremely Remote → Extremely Improbable, **and not from a single failure** |
+| Architecture | Fails that objective: R-01, R-02 (reversed polarity), R-03 and R-04 are each a single failure that leads to a Catastrophic condition without detection or recovery. Redundancy would be required, not just more rigour |
+| Software | MC/DC becomes a required objective (today a local demonstration; CI's GCC 13 cannot measure it) |
+
+**Result:** FHA rev. 2 §4a written; the outcome matched the expectation on every row. One
+addition: a redundant architecture could argue independence and recover part of the
+DAL reduction that FHA §4 rationale 2 cannot take today. No requirement change; the
+classifications stay as they are while ASM-13 holds.
 
