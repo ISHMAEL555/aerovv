@@ -117,7 +117,7 @@ derived allocation (τ lower bound) has been placed on the actuator supplier.
 
 | Item | Impact | Action |
 |---|---|---|
-| Hazards / FHA | No hazard added or removed. HAZ-08's Major classification was justified by the removed claim; the new rationale rests on the slow drift measured in TP-005. **Open question Q-1 for Ishmael:** is Major still right for HAZ-08 without the "stays near trim" argument? | FHA rev. 1 (wording); classification unchanged pending Q-1 |
+| Hazards / FHA | No hazard added or removed. HAZ-08's Major classification was justified by the removed claim; the new rationale rests on the slow drift measured in TP-005. **Question Q-1 for Ishmael:** is Major still right for HAZ-08 without the "stays near trim" argument? **Decided 2026-12-10: keep Major.** | FHA rev. 1 (wording); classification unchanged |
 | FMEA | Wording only (FM-05/07/09, §3). | FMEA rev. 3 |
 | CONOPS | Mode table, IF-06 values, trim table; add the fallback envelope. | CONOPS rev. 4 |
 | Code | `Mode::Safe` → `Mode::Fallback` (types.hpp, mode_manager.cpp, controller.cpp comment, config.hpp comment). Enum value 2 unchanged, so the sim CSV log format is unchanged. | Renamed |
@@ -144,5 +144,5 @@ derived allocation (τ lower bound) has been placed on the actuator supplier.
 **Result:** the mode is named for what it does. SYS-007 states the fallback envelope and
 no longer claims safety; its acceptance criterion is now exact equality instead of an
 undefined tolerance. Behaviour, coverage and trace are unchanged. SYS-005..008, 010,
-011 and the affected HLR/LLR are `draft` pending Ishmael's re-review. **Open: Q-1**
-(HAZ-08 classification).
+011 and the affected HLR/LLR are `draft` pending Ishmael's re-review. Q-1 (HAZ-08
+classification) decided by Ishmael: keep Major.
