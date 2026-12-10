@@ -29,7 +29,7 @@ jobs:
         run: cmake --preset default && cmake --build --preset default -j
 
       - name: Unit, model-validation and analysis tests (ctest)
-        run: ctest --preset default --output-junit junit.xml
+        run: ctest --preset default --output-junit junit.xml --test-output-size-passed 65536
 
       - name: Closed-loop tests (pytest)
         run: python -m pytest tests/closed_loop --junitxml=build/pytest.xml

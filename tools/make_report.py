@@ -115,9 +115,10 @@ def plot_scenarios():
         ax[1].plot(t, [float(r["de_cmd"]) * deg for r in rows], label="δe command")
         ax[1].plot(t, [float(r["de_pos"]) * deg for r in rows], label="δe position")
         ax[1].set_ylabel("elevator [deg]"); ax[1].legend(fontsize=8)
-        ax[2].step(t, [int(r["mode"]) for r in rows], where="post", label="mode")
-        ax[2].step(t, [int(r["disp_pitch_fail"]) for r in rows], where="post", label="pitch fail flag")
-        ax[2].set_yticks([0, 1, 2]); ax[2].set_yticklabels(["Normal/0", "Degraded/1", "Safe/2"])
+        ax[2].step(t, [int(r["mode"]) for r in rows], where="post", label="mode (0 Normal, 1 Degraded, 2 Safe)")
+        ax[2].step(t, [0.5 * int(r["disp_pitch_fail"]) for r in rows], "--", where="post",
+                   label="display pitch failure flag (0.5 = set)")
+        ax[2].set_yticks([0, 0.5, 1, 2]); ax[2].set_yticklabels(["0", "0.5", "1", "2"])
         ax[2].set_xlabel("t [s]"); ax[2].legend(fontsize=8)
         fig.tight_layout(); fig.savefig(out / f"{name}.png", dpi=110); plt.close(fig)
         made.append(f"build/report/{name}.png")

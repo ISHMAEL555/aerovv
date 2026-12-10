@@ -202,7 +202,7 @@ closed-loop plots. Never cut the trace matrix or robustness tests.
 
 ```bash
 cmake --preset default && cmake --build --preset default
-ctest --preset default --output-junit junit.xml   # path is relative to build/default/
+ctest --preset default --output-junit junit.xml --test-output-size-passed 65536   # junit path relative to build/default/; full output kept for the report
 cmake --preset coverage && cmake --build --preset coverage
 mkdir -p build/coverage && find build/coverage-build -name "*.gcda" -delete   # fresh counters
 ctest --preset coverage   # runs only requirement-based TC_ tests
