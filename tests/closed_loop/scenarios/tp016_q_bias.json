@@ -1,0 +1,1 @@
+{"name": "TP-016a gyro bias +1 deg/s in hold (probe; results per deg/s)", "duration": 30.0, "seed": 34, "fault": {"type": "q_bias", "t_start": 5.0, "value": 0.0174533}}

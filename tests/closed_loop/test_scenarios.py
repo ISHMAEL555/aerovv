@@ -367,3 +367,79 @@ def test_tp015_no_false_alarm_before_any_fault(run_scenario, scenario):
     assert pre, "no fault-free frames to check"
     assert all(log.mode[i] == NORMAL and log.fault_source[i] == SRC_NONE for i in pre)
 
+
+
+# ---------------------------------------------------------------- added for ER1-20 / ER1-09
+Q_FULL_SCALE = 4.3633  # rad/s, SYS-002 rejection bound (MPU-6000 250 deg/s)
+
+
+def step_overshoot_and_settling(log, t0, t1):
+    """Overshoot beyond the new reference (deg) and time from t0 until theta stays within
+    0.5 deg of it (s), for the reference step at t0, evaluated up to t1."""
+    idx = list(log.between(t0, t1 - T))
+    ref, start = log.theta_ref[idx[-1]], log.theta[idx[0]]
+    sign = math.copysign(1.0, ref - start)
+    over = max((log.theta[i] - ref) * sign for i in idx)
+    settle = next(round(i * T - t0, 2) for n, i in enumerate(idx)
+                  if all(abs(log.theta[j] - ref) <= TOL_HOLD for j in idx[n:]))
+    return math.degrees(over), settle
+
+
+@pytest.mark.parametrize("scenario, t_step", [("tp016_q_bias", None), ("tp016_q_polarity", 10.0),
+                                              ("tp016_q_stuck_hold", 10.0), ("tp016_q_stuck_peak", 2.0)])
+def test_tp016_gyro_errors_not_detectable(run_scenario, metrics, scenario, t_step):
+    """Gyro bias, polarity reversal, and a value stuck with a live counter: every sample is
+    valid, finite, in range and fresh, so SYS-002 gives no rejection and the mode stays
+    Normal. The test records what the error does to the aircraft (residual risks R-02, R-03).
+
+    Verifies: SYS-002, HLR-001
+    Procedure: TP-016
+    FailureModes: FM-04, FM-02b
+    """
+    log = run_scenario(scenario)
+    assert all(abs(q) < Q_FULL_SCALE for q in log.q_meas)   # no rejection condition arises
+    assert all(m == NORMAL for m in log.mode)
+    late = [abs(log.theta_ref[i] - log.theta[i]) for i in log.between(25.0, 30.0)]
+    m = {"max_abs_q_deg_s": math.degrees(max(abs(q) for q in log.q)),
+         "max_abs_alpha_rad": max(abs(a) for a in log.alpha),
+         "max_abs_error_last_5s_deg": math.degrees(max(late))}
+    if t_step is not None and scenario != "tp016_q_polarity":
+        m["overshoot_deg"], m["settling_s"] = step_overshoot_and_settling(log, t_step, 30.0)
+    if scenario == "tp016_q_bias":
+        m["max_abs_error_after_onset_deg"] = math.degrees(
+            max(abs(log.theta_ref[i] - log.theta[i]) for i in log.between(5.0, 30.0)))
+    metrics.update(m)
+
+
+def test_tp017_attitude_bias_not_detectable(run_scenario, metrics):
+    """Constant attitude bias of 5 deg: valid, in range, fresh, so accepted and displayed as
+    valid; the aircraft is held 5 deg off (same end state as F7, residual risk R-01).
+
+    Verifies: SYS-014, HLR-002
+    Procedure: TP-017
+    FailureModes: FM-06
+    """
+    log = run_scenario("tp017_theta_bias")
+    assert all(m == NORMAL for m in log.mode)
+    assert all(v == 1 for v in log.disp_pitch_valid)
+    i = log.n - 1
+    true_dev = math.degrees(log.theta[i] - log.theta_ref[i])
+    metrics.update(true_attitude_error_at_end_deg=true_dev)
+    assert true_dev < -4.0
+
+
+@pytest.mark.parametrize("scenario", ["tp017_latency_1", "tp017_latency_2"])
+def test_tp017_sensor_latency_probe(run_scenario, metrics, scenario):
+    """Nominal steps with both sensors 1 or 2 frames late: attitude-hold accuracy still met
+    and no false alarm. The overshoot and settling time show the latency margin.
+
+    Verifies: SYS-001, SYS-016
+    Procedure: TP-017
+    """
+    log = run_scenario(scenario)
+    assert all(m == NORMAL for m in log.mode)
+    assert max_abs_error(log, 2.0 + 5.0, 16.0 - 0.01) <= TOL_HOLD
+    assert max_abs_error(log, 16.0 + 5.0, 30.0) <= TOL_HOLD
+    up = step_overshoot_and_settling(log, 2.0, 16.0)
+    down = step_overshoot_and_settling(log, 16.0, 30.0)
+    metrics.update(overshoot_up_deg=up[0], settling_up_s=up[1], overshoot_down_deg=down[0], settling_down_s=down[1])

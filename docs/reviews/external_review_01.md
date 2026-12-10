@@ -22,7 +22,7 @@ Disposition: **A** = Accept, **PA** = Partially accept, **R** = Reject.
 | ER1-06 | CR-06 | Validate beyond 25 m/s | PA | Declare the envelope as the single trim point and record it as a limitation. Multi-point validation needs new trim derivations per speed: out of scope | CONOPS revision, planned after (d) |
 | ER1-07 | CR-07 | Parameter sweeps | PA | Sweep actuator τ and sensor latency with the existing analysis harness. Airspeed, density and CG sweeps depend on ER1-06 and are deferred | New analysis test, planned after (d) |
 | ER1-08 | CR-08 | Actuator rate limit and saturation recovery | A | No rate limit is modelled (ASM-12). The rate value must be sourced or allocated (rule 3) before F6 is re-run. Doing so found design defect PR-001 (false elevator fault with a servo-speed actuator) | CR-006 (c), fixing PR-001 |
-| ER1-09 | CR-09 | Attitude-sensor noise, bias, drift, latency | PA | Drift exists (F7). Add constant bias and latency as scenario parameters. Noise stays zero until a sourced value exists (rule 3) | Sim and scenario work, planned after (d), with ER1-20 |
+| ER1-09 | CR-09 | Attitude-sensor noise, bias, drift, latency | PA | Drift exists (F7). Add constant bias and latency as scenario parameters. Noise stays zero until a sourced value exists (rule 3) | TP-017 (§3; done with ER1-20) |
 | ER1-10 | CR-10 | Overshoot, peak pitch rate, control effort, saturation time | A | Saturation time is already measured (TP-007); add the other metrics to the closed-loop reports | Test and report tooling, planned after (d) |
 | ER1-11 | CR-11 | Attitude/rate consistency residual | PA | Most valuable finding: could detect F7 drift (R-01) and gyro bias (R-02), but cannot isolate which sensor failed. Accepted as an analysis study; a monitor would be a later CR | Analysis study, planned after (d) |
 | ER1-12 | CR-12 | Isolate actuator from position-feedback failure | R | Already addressed: FMEA FM-09 records that the monitor cannot tell which side failed and takes the conservative response. Isolation needs a second position sensor or a plant model: a design change, not a correction | — |
@@ -33,7 +33,7 @@ Disposition: **A** = Accept, **PA** = Partially accept, **R** = Reject.
 | ER1-17 | CR-17 | LLRs: counter rollover, discontinuity, sample age | PA | Rollover is already defined and tested (LLR-004). Add discontinuity handling; state sample age as N/A with its justification | CR-005 (b) |
 | ER1-18 | CR-18 | Fault-mode-to-verification coverage | A | FMEA §3 maps scenarios to failure modes by hand; the trace tool does not check it. Generate an FM → scenario → test → result matrix | Trace tool check C9 and `build/trace/fault_mode_matrix.md` (§3; done) |
 | ER1-19 | CR-19 | Stuck at arbitrary position, runaway, feedback faults | A | The only actuator fault freezes the elevator at its current position | CR-007 (d) |
-| ER1-20 | CR-20 | Gyro bias, scale factor, live-counter freeze, attitude drift | A | Drift exists (TP-008); the rest are documented as undetectable (R-02, R-03) but their effect is not measured. Add "not detected" scenarios that quantify them | Scenario work, planned after (d), with ER1-09 |
+| ER1-20 | CR-20 | Gyro bias, scale factor, live-counter freeze, attitude drift | A | Drift exists (TP-008); the rest are documented as undetectable (R-02, R-03) but their effect is not measured. Add "not detected" scenarios that quantify them | TP-016 (§3; done) |
 | ER1-21 | CR-21 | Simultaneous faults and mode priority | A | Priority is unit-tested (TC_024) but not closed-loop | CR-007 (d) |
 | ER1-22 | CR-22 | Fallback entry from high pitch rate and off-trim | A | TP-005 enters from a 5° climb attitude; high pitch rate is not tested | CR-007 (d) |
 | ER1-23 | CR-23 | Monte Carlo uncertainty analysis | R | Out of scope for this project; the targeted sweeps of ER1-07 cover the main uncertainties | — |
@@ -93,4 +93,60 @@ mode. CI fails on a C9 gap, like C1–C8. New self-tests plant a C9 gap.
 Limit of the check: C9 accepts a residual risk as a disposition, so FM-02b and FM-04
 pass without any test of their effect. ER1-20 (scenarios that measure those effects)
 is still open.
+
+
+### ER1-20 and ER1-09 — Gyro and attitude sensor-error scenarios
+
+**Change.** Verification only; no requirement or flight-software change. Simulator
+fault types `q_bias` (adds `value` rad/s), `q_scale` (multiplies by `value`),
+`q_stuck_live` (value frozen at onset, sequence counter still counting), `theta_bias`
+(adds `value` rad), and a scenario option `sensor_delay_frames` (both sensors delivered
+N frames late, counters intact). New procedures TP-016 (gyro errors) and TP-017
+(attitude bias, sensor latency).
+
+**Fault sizes.** The MPU-6000 datasheet's zero-rate and scale-factor tolerances could not
+be retrieved (one copy behind a login, the manufacturer's copy returned HTTP 503), so no
+datasheet value is used. The sizes are **test stimuli**, chosen so that no unverified
+number is needed:
+- gyro bias **1 °/s**, with results reported per °/s, because the response is linear in
+  the bias;
+- scale factor **−1** (polarity reversed), a wiring or installation failure that needs
+  no number;
+- stuck value with a live counter, frozen at whatever the gyro read at onset (during a
+  hold, and at the transient peak of a 5° step);
+- attitude bias **5°**, the same end state as F7 (TP-008), for comparison;
+- latency of **1 and 2 frames** (10 and 20 ms), as probes.
+
+**Predictions** (before the change):
+
+| Scenario | Prediction |
+|---|---|
+| Gyro bias 1 °/s in hold (FM-04) | Not detected (in range, valid, fresh). The Normal-law integrator cancels the constant Kq·b = 0.0039 rad command offset, so the steady attitude error returns to about 0 and peak error stays well under 0.5°. **This would contradict FMEA FM-04's "small attitude offset in Normal mode"** |
+| Gyro polarity reversed in hold, then a 5° step (FM-04) | Not detected while q stays in range. Rate damping becomes rate anti-damping: lightly damped (ζ roughly 0.15–0.2) or unstable. If q grows past full scale (4.36 rad/s), samples are rejected and the PCF goes **Degraded**, which uses no gyro, so it could recover. Uncertain which happens |
+| Gyro stuck, live counter, during hold (FM-02b) | Not detected. Equivalent to losing rate damping with the Normal gains: oscillatory, possibly unstable. Uncertain |
+| Gyro stuck at the transient peak of a 5° step (about 22 °/s, FM-02b) | Not detected. Acts as a 22 °/s bias: an attitude excursion of a few degrees while the integrator absorbs Kq·q ≈ 0.085 rad, then a return to the reference |
+| Attitude bias 5° in hold (FM-06 class) | Not detected. The aircraft is held 5° off; the display shows the biased value as valid (as F7) |
+| Latency 1 and 2 frames, nominal steps | SYS-001 still met; overshoot grows (about 8° of phase lost per frame at the 14.5 rad/s crossover); no false alarm |
+| Fault-mode matrix | FM-02b and FM-04 move from "residual risk only" to "tested + residual risk"; still 0 gaps |
+
+**Results** (clean `./tools/reproduce.sh`, exit 0; 96/96 closed loop):
+
+| Scenario | Predicted | Result |
+|---|---|---|
+| Gyro bias 1 °/s | absorbed; steady error about 0; FMEA FM-04 wrong | **As predicted:** peak 0.048°, last 5 s 0.004° per °/s. FMEA FM-04 corrected (rev. 6) |
+| Polarity reversed | lightly damped or unstable; maybe rescued by Degraded if q exceeds full scale | **Worse than predicted, and the rescue did not happen:** a sustained oscillation of ±15.7° in attitude and up to 112 °/s in q, below the 250 °/s full scale, so never rejected and never annunciated |
+| Stuck during hold | oscillatory, possibly unstable | **Prediction wrong:** stable; step overshoot 1.44° (nominal 0.71°), settling 1.66 s |
+| Stuck at 22 °/s | a few degrees of excursion | **Prediction wrong (milder):** overshoot 0.48°, settling 0.62 s; the integrator absorbs it like a bias |
+| Attitude bias 5° | held 5° off, display valid | **As predicted:** −5.00° |
+| Latency 1 and 2 frames | SYS-001 met; more overshoot | **As predicted:** overshoot +0.02° / +0.05° (up), +0.04° / +0.18° (down); settling unchanged |
+| Fault-mode matrix | FM-02b, FM-04 tested + residual risk | **As predicted;** 11/11 dispositioned, 0 gaps |
+
+**Implementation slip, caught before any test ran:** the first version of the latency
+pipe re-sent the first sample while it filled, which repeats the sequence counter. The
+PCF would have rejected it as stale at start-up, correctly. Fixed by starting the
+sensors before t = 0.
+
+**What it changes:** the worst undetected sensor failure is now a reversed gyro
+polarity, not a bias. That makes the attitude/rate consistency check (ER1-11) the most
+valuable remaining item.
 

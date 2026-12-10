@@ -15,6 +15,11 @@
 //                          side of sign(`value`)
 //   ElevatorFeedbackBias   reported elevator position = true position + `value` (rad);
 //                          the actuator itself is healthy
+// Added for ER1-20 / ER1-09 (sensor errors the PCF cannot detect):
+//   QBias        pitch rate reads q + `value` (rad/s)
+//   QScale       pitch rate reads q * `value` (e.g. -1: polarity reversed)
+//   QStuckLive   pitch-rate value frozen at onset; sequence counter keeps counting
+//   ThetaBias    pitch attitude reads theta + `value` (rad)
 #pragma once
 
 #include "sensors.hpp"
@@ -23,7 +28,8 @@ namespace aerovv::sim {
 
 enum class FaultType {
     None, QDropout, QStale, QValue, ThetaInvalid, ElevatorStuck, ThetaDrift,
-    ElevatorJamAt, ElevatorRunaway, ElevatorFeedbackBias
+    ElevatorJamAt, ElevatorRunaway, ElevatorFeedbackBias,
+    QBias, QScale, QStuckLive, ThetaBias
 };
 
 struct FaultConfig {

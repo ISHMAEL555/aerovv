@@ -42,7 +42,7 @@ def section_verification():
     trace = (BUILD / "trace" / "trace_matrix.md").read_text().splitlines()[4] if (BUILD / "trace" / "trace_matrix.md").exists() else "not produced"
     rows = ["| Evidence | Passed / run |", "|---|---|",
             f"| Unit and integration tests, requirement-based (TC_) | {count('TC')} |",
-            f"| Closed-loop test cases (pytest, TP-001..TP-015) | {sum(c[1] for c in pyt)}/{len(pyt)} |",
+            f"| Closed-loop test cases (pytest, TP-001..TP-017) | {sum(c[1] for c in pyt)}/{len(pyt)} |",
             f"| Model validation of the simulator (MV_) | {count('MV')} |",
             f"| Analyses justifying constants (AN_) | {count('AN')} |",
             "", f"Trace matrix: {trace}"]
