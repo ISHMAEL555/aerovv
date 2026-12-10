@@ -115,13 +115,27 @@ This is the exact zero-order-hold discretisation of a first-order lag with
 | Frames | > the frames a healthy actuator (either end) stays above the threshold after a full-range step | 3 | **4 (40 ms)** |
 
 **Results:**
-- Stuck-elevator detection: 0.04 s (AN_003, TP-006).
+- Stuck-elevator detection: 0.04 s (AN_003, TP-006); 0.07 s after CR-006 (§4b).
 - TP-011, the fast end of the allocation with a 30° step: no false fault. The largest
   healthy error was 0.131 rad, for single frames only.
 
 **Remaining limitation:** a jam is still invisible while the commands keep a healthy
 actuator within 0.10 rad of the jammed position. That is now a 5.7° band instead of
 20.6°.
+
+## 4b. After CR-006: command rate limit
+
+A realistic actuator slew limit exposed PR-001: the Normal law's command kick on a 5°
+step (about 0.33 rad in one frame) outran a servo-speed actuator, which then fell behind
+the expected-position model and was declared failed. The FSW now limits the command to
+0.03554 rad per frame (TBD register §2.4), so a healthy actuator at the slowest allocated
+slew rate never saturates its rate.
+
+- Gains, margins and rules R1–R5 are unchanged: the limit acts only on large, fast
+  command changes, never in small-signal operation.
+- AN_002 with the limit: largest healthy |δe_pos − x| 0.0137 rad; 0 frames above the
+  threshold after a full-range reversal. The 0.10 rad / 4 frames constants are kept.
+- Stuck-elevator detection: 0.07 s (was 0.04 s).
 
 ## 5. Values not derived here
 

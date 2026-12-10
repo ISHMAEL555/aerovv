@@ -54,8 +54,9 @@ FswOutputs Pcf::step(const FswInputs& in) {
     s_.source = next_fault_source(s_.mode, new_mode, faults, s_.source);
     s_.mode = new_mode;
 
-    // 4. control (uses this frame's mode)
-    const double cmd = compute_command(s_.mode, s_.ref_held, s_.theta_held, s_.q_held, s_.integral);
+    // 4. control (uses this frame's mode), then the command rate limit (LLR-025, CR-006)
+    const double law = compute_command(s_.mode, s_.ref_held, s_.theta_held, s_.q_held, s_.integral);
+    const double cmd = rate_limit(law, s_.de_cmd_prev);
 
     // 5. display output
     const DisplayOutput display = make_display(s_.mode, s_.source, theta_ok, in.theta.value, s_.theta_latch);

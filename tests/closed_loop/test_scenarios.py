@@ -5,12 +5,13 @@ flight software) on a scenario file and judges the log against the acceptance
 criteria in requirements/*.yaml. Procedures: docs/test_procedures/TP-nnn.md.
 """
 import math
+from pathlib import Path
 
 import pytest
 
-from conftest import (ACTUATOR_MODEL_GAIN, DE_MAX, DE_TRIM, DEGRADED, DEGRADED_LIMIT, MISCOMPARE_FRAMES,
+from conftest import (ACTUATOR_MODEL_GAIN, ACTUATOR_RATE_MIN, CMD_RATE_STEP, DE_MAX, DE_TRIM, DEGRADED, DEGRADED_LIMIT, MISCOMPARE_FRAMES,
                       MISCOMPARE_THRESHOLD, NORMAL, FALLBACK, SRC_ELEV, SRC_NONE, SRC_Q,
-                      SRC_THETA, TOL_HOLD)
+                      SRC_THETA, T, TOL_HOLD)
 
 
 def max_abs_error(log, t0, t1):
@@ -141,6 +142,28 @@ def test_tp007_large_command_saturates_without_fault(run_scenario, metrics):
                    error_after_recovery_deg=math.degrees(e_end))
     assert saturated > 0, "scenario did not reach saturation"
     assert e_end <= TOL_HOLD
+
+
+SCENARIO_NAMES = sorted(p.stem for p in (Path(__file__).resolve().parent / "scenarios").glob("*.json"))
+
+
+@pytest.mark.parametrize("scenario", SCENARIO_NAMES)
+def test_tp007_command_rate_limited_in_every_scenario(run_scenario, scenario):
+    """Every scenario: the command never changes by more than 0.03554 rad per frame, and the
+    elevator's average slew over a frame stays within the actuator's allocated rate (CR-006).
+
+    Verifies: SYS-015, HLR-027
+    Procedure: TP-007
+    """
+    log = run_scenario(scenario)
+    # The log stores 9 significant digits (%.9g, sim_main.cpp); for |value| < 1 that is
+    # a rounding of at most 5e-10 rad per value, so a difference carries at most 1e-9.
+    # LOG_TOL keeps a 10x margin over that.
+    log_tol = 1e-8
+    steps = [abs(log.de_cmd[i] - log.de_cmd[i - 1]) for i in range(1, log.n)]
+    assert max(steps) <= CMD_RATE_STEP + log_tol
+    slews = [abs(log.de_pos[i] - log.de_pos[i - 1]) / T for i in range(1, log.n)]
+    assert max(slews) <= ACTUATOR_RATE_MIN + log_tol / T
 
 
 def test_tp008_slow_attitude_drift_not_detected(run_scenario, metrics):

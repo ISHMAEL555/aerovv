@@ -437,3 +437,20 @@
     already reflect the new mode.
   allocation: fsw/pcf
   status: draft
+
+# ---------------------------------------------------------------- added by CR-006
+- id: HLR-027
+  statement: >
+    The PCF software shall output an elevator command that differs from the previous
+    frame's output command by at most 0.03554 rad.
+  rationale: SYS-015 (command rate limit, TBD register §2.4, CR-006).
+  parents: [SYS-015, SYS-007]
+  hazards: [HAZ-01, HAZ-04]
+  derived: false
+  verification: test
+  acceptance: >
+    For any sequence of control-law outputs, including mode changes and full-range
+    reversals, consecutive output commands differ by at most 0.03554 rad, and a law
+    output within that distance is passed through unchanged.
+  allocation: fsw/controller
+  status: draft

@@ -48,4 +48,9 @@ double compute_command(Mode mode, double theta_ref, double theta, double q, doub
     return clamp(u, -cfg::kDeMax, cfg::kDeMax);
 }
 
+// Implements: LLR-025
+double rate_limit(double cmd, double cmd_prev) {
+    return cmd_prev + clamp(cmd - cmd_prev, -cfg::kCmdRateStep, cfg::kCmdRateStep);
+}
+
 }  // namespace aerovv::fsw

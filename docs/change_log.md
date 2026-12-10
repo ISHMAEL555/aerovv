@@ -200,3 +200,72 @@ backward or reset counter is rejected for one frame; one skipped sample rides th
 an old sample delivered out of order confirms a fault. Sample age is recorded as not
 applicable while ASM-12 holds. SYS-002, SYS-005, HLR-001, HLR-002 and LLR-004 remain
 `draft` pending Ishmael's re-review.
+
+---
+
+## PR-001 — False elevator fault with a rate-limited actuator (problem report)
+
+| Field | Content |
+|---|---|
+| Date | 2026-12-10 |
+| Found by | ER1-08 work (actuator rate limit), before CR-006. Prototype in a scratch copy of the simulator; no committed code involved |
+| GitHub issue | Not opened: raising it publishes it on the public repository and needs Ishmael's go-ahead. This entry holds the full text |
+| Observed | With the sim actuator rate-limited to the datasheet servo speed (6.16–8.06 rad/s, Hitec HS-5087MH 0.17–0.13 s/60°), a **healthy** actuator is declared failed: Fallback mode, fault source elevator, 0.04 s after the step in TP-001 (nominal 5° steps), TP-007 (F6) and TP-011. The lowest rate that avoids it is 14.1 rad/s for TP-001 and 21.9 rad/s for TP-007 |
+| Expected | SYS-006 acceptance: "with a healthy actuator anywhere in the allocated range … no elevator fault is declared"; SYS-010: no mode change on saturation alone |
+| Requirements | SYS-006, SYS-010, HLR-007, HLR-020, LLR-024 |
+| Cause | Design assumption, not a coding error. The expected-position model (CR-003) and the gain sizing (control design R2) assume an actuator with no rate limit. A 5° reference step kicks the command by about 0.33 rad in one frame and demands 15–30 rad/s from the elevator; a real servo slews at about 6–8 rad/s, so the measured position falls more than 0.10 rad behind the model for 4 frames |
+| Fix | CR-006: the FSW limits the command rate so that a healthy actuator meeting a new rate allocation never rate-limits |
+| Re-verification | See CR-006 |
+
+---
+
+## CR-006 — Elevator command rate limit and actuator rate allocation
+
+| Field | Content |
+|---|---|
+| Date | 2026-12-10 |
+| Raised by | ER1-08 ([register](reviews/external_review_01.md)); fixes PR-001 |
+| Reason | The actuator model had no rate limit (ASM-12). Adding a realistic one exposed PR-001. |
+| Change | (1) **Actuator rate allocation** (outside the boundary, like the τ allocation): slew rate ≥ R_act = (π/3)/0.17 s = 6.16 rad/s, the slowest rated speed of the reference servo (TBD register §2.4). The sim models it at exactly this lower bound. (2) **FSW command rate limit:** the command may change by at most Δ = 0.03554 rad per frame (3.554 rad/s), in every mode. Δ is derived so that a first-order actuator at either end of the τ allocation, following a command that changes by Δ each frame, never demands more than R_act: peak rate = Δ / (τ (1 − e^(−T/τ))), worst at τ = 0.008176 s (TBD register §2.4). (3) Fallback mode therefore ramps to trim instead of stepping (at most 0.44 s for full travel). |
+| Requirements affected | **New:** SYS-015 (command rate limit), HLR-027, LLR-025. **Changed:** SYS-007 (Fallback ramps to trim), LLR-022 (frame order includes the limit). All `draft`. |
+
+**Impact analysis** (done before changing anything):
+
+| Item | Impact | Action |
+|---|---|---|
+| Hazards / FHA | None new. Removes a false-Fallback path (unnecessary loss of attitude hold, HAZ-01). Slower command response to large steps; attitude-hold performance (SYS-001) must be re-shown. Fallback reaches trim up to 0.44 s later. | None; re-verify SYS-001 |
+| FMEA | None. | None |
+| CONOPS | ASM-12: actuator rate allocation replaces "no rate limit". Limitation: R_act is a no-load rating; hinge-moment load is not modelled. | CONOPS rev. 6 |
+| TBD register | New entries `TBD-actuator-rate`, `TBD-cmd-rate-limit`, derivation §2.4. | Added |
+| Control design | Small-signal margins unchanged (the limit is never reached for small signals). Large steps become rate-limited ramps. | Note added (§4b) |
+| Code (FSW) | `config.hpp` (`kCmdRateStep`); new `rate_limit` (controller); `Pcf::step` applies it after `compute_command`, before the command is stored and fed to the expected-position model. One new function. | Changed |
+| Code (sim, test equipment) | `actuator_rate` and `integrate` take a rate limit; `sim_main` reads optional `actuator_rate` (default R_act). | Changed |
+| Unit tests | **Prediction:** all 50 TC pass unchanged (they run near trim or within the limit; TC_044's large reference error is rate-limited, but it only checks that `de_cmd_prev` equals the output and the Degraded value, which ends within one step). New tests for LLR-025 and the PCF ramp. | New TC_051..053 |
+| Model validation (MV_) | **Prediction:** 7/7 pass; MV_005 (max \|q\| at full elevator) prints a lower value because the step now slews. | None |
+| Analyses (AN_) | **Prediction:** AN_001 and AN_003 pass. **AN_002 fails**, because its harness copies the PCF command path without the new limit and feeds raw full-range steps to a rate-limited actuator. The harness must mirror `Pcf::step` (a test-harness update, not a threshold change). After that, AN_003's detection time increases from 0.04 s, because the command ramps away from a jammed elevator more slowly. | Harness updated |
+| Closed-loop tests | **Prediction:** 15/15 pass. Measurements change: TP-001 errors, TP-006 detection time, TP-007 saturation frames, TP-011 max mismatch. TP-007 additionally checks SYS-015 (no command change > Δ) and that the actuator never reaches its rate limit. | TP-007 extended |
+| Coverage | One more function; a few more statements; no new decisions (`rate_limit` uses `clamp`). | Re-measure |
+| Trace | 3 new requirements; **prediction** 67/67, 0 gaps. | Re-run |
+
+**Re-verification (results):**
+
+| Check | Predicted | Result |
+|---|---|---|
+| Unit tests before updating tests | 50/50 pass | **As predicted:** 50/50 |
+| MV_ before updating tests | 7/7; MV_005 lower | 7/7. **MV_005 prediction wrong:** unchanged (137.8 °/s), because that test sets the elevator position directly with the actuator held stuck, so the slew limit never applies |
+| AN_ before updating tests | AN_001, AN_003 pass; AN_002 fails | **As predicted:** AN_002 failed on both checks (healthy mismatch 0.144 rad; 23 frames above threshold), because its harness fed raw commands to the slew-limited actuator |
+| Closed loop before updating tests | 15/15 | **As predicted:** 15/15 |
+| AN_ after the harness mirrors `Pcf::step` | AN_002 passes; AN_003 slower | AN_002: healthy mismatch **0.0137 rad** (rule 0.027 ≤ 0.10), **0** frames above threshold after a full-range reversal. AN_003: jam detected after **0.07 s** (was 0.04 s); budget > 30 s |
+| New tests | — | TC_051, TC_052 (LLR-025), TC_053 (LLR-022: ramp after a large error and into Fallback, then trim held exactly). Closed loop: SYS-015 check on all 15 scenarios. **Test-design error on first run:** the 15 new checks failed because their tolerance (1e-12) was tighter than the log resolution (9 significant digits, about 1e-9 per difference); set to 1e-8 from the log format. FSW unchanged |
+| Clean reproduce | exit 0 | exit 0. ctest 63/63 (53 TC + 7 MV + 3 AN); closed loop 30/30; cppcheck clean; trace tool self-tests 7/7 |
+| Measurements | change | TP-001 max error after 5 s 0.0108° (was 0.0095°); TP-006 detection 0.07 s; TP-007 15 frames saturated (was 36), recovery error 0.004°; TP-011 largest healthy mismatch 0.0134 rad (was 0.131) |
+| Coverage (TC_ only) | +1 function, no new decisions | Statements 123/123, decisions 30/30, branches 74/74, functions **23/23**; MC/DC (GCC 15, local) 74/74 |
+| Trace | 67/67, 0 gaps | 67/67, 0 gaps |
+
+**Result:** with the actuator at its slowest allocated slew rate, no healthy run declares
+an elevator fault (PR-001 fixed), the command never changes by more than 0.03554 rad per
+frame, and the elevator monitor's healthy margin improved from 0.049 to 0.014 rad.
+Costs: jam detection 0.04 → 0.07 s; Fallback reaches trim up to 0.44 s after entry. The
+actuator allocation rests on a no-load servo rating (limitation). SYS-007, SYS-015,
+HLR-027, LLR-022 and LLR-025 are `draft` pending Ishmael's re-review. PR-001's GitHub
+issue is not opened (needs Ishmael's go-ahead).

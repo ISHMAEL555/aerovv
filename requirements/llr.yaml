@@ -333,19 +333,20 @@
     step shall, in this order: validate the inputs and update the held values; update
     the expected elevator position from de_cmd_prev; update the three persistence
     monitors; compute the new mode and fault source; compute the elevator command for
-    the new mode; build the display output; and store the elevator command as
-    de_cmd_prev.
+    the new mode and limit its change from de_cmd_prev (rate_limit); build the display
+    output; and store the limited command as de_cmd_prev.
   rationale: >
-    HLR-026, HLR-020. Same-frame reaction: the command and the display use the mode
-    computed in this frame.
-  parents: [HLR-026, HLR-020]
+    HLR-026, HLR-020, HLR-027. Same-frame reaction: the command and the display use the
+    mode computed in this frame. The limited command drives the expected-position model,
+    matching what the actuator receives (CR-006).
+  parents: [HLR-026, HLR-020, HLR-027]
   hazards: []
   derived: false
   verification: test
   acceptance: >
-    In the frame of confirmation, the output command is the new mode's law and the
-    display shows the new mode; de_cmd_prev equals the command output in the previous
-    frame.
+    In the frame of confirmation, the output command is the new mode's law, limited to
+    within 0.03554 rad of the previous command, and the display shows the new mode;
+    de_cmd_prev equals the command output in the previous frame.
   allocation: fsw/pcf::step
   status: draft
 
@@ -385,4 +386,21 @@
     c·(1 − 0.44246^k); a command equal to de_expected leaves it unchanged; large
     commands (±DE_MAX) and repeated updates stay finite and converge to the command.
   allocation: fsw/monitor::expected_position_update
+  status: draft
+
+# ---------------------------------------------------------------- added by CR-006
+- id: LLR-025
+  statement: >
+    rate_limit(cmd, cmd_prev) shall return cmd_prev + clamp(cmd − cmd_prev,
+    −CMD_RATE_STEP, CMD_RATE_STEP), with CMD_RATE_STEP = 0.03554 rad.
+  rationale: HLR-027 (TBD register §2.4, CR-006).
+  parents: [HLR-027]
+  hazards: []
+  derived: false
+  verification: test
+  acceptance: >
+    A change within ±0.03554 rad (including exactly ±0.03554) returns cmd unchanged; a
+    larger change returns cmd_prev ± 0.03554; repeated calls ramp a full-range reversal
+    (−0.7854 → +0.7854) in 45 steps without overshoot.
+  allocation: fsw/controller::rate_limit
   status: draft

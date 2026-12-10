@@ -142,7 +142,7 @@
 - id: SYS-007
   statement: >
     In Fallback mode, the PCF shall command the elevator to the trim deflection
-    δe_trim = −0.1343 rad.
+    δe_trim = −0.1343 rad, reached at the command rate limit of SYS-015.
   rationale: >
     Once pitch attitude or elevator authority is lost, the attitude loop cannot be
     closed; holding the elevator at the trim deflection is the least-bad command
@@ -157,8 +157,9 @@
   derived: false
   verification: test
   acceptance: >
-    In Fallback mode δe_cmd equals δe_trim exactly (the same configured constant) in
-    every frame, whatever the inputs.
+    In Fallback mode δe_cmd moves toward δe_trim by at most 0.03554 rad per frame and,
+    once it reaches δe_trim, equals it exactly (the same configured constant) in every
+    later frame, whatever the inputs (CR-006).
   validation: analysis — CONOPS §5.2 trim derivation; FHA HAZ-03, HAZ-04
   allocation: fsw
   status: draft
@@ -283,3 +284,27 @@
   validation: analysis — FHA HAZ-07
   allocation: fsw/display_out
   status: reviewed
+
+# ---------------------------------------------------------------- added by CR-006
+- id: SYS-015
+  statement: >
+    In every mode, the PCF shall limit the change of the elevator command between
+    consecutive frames to at most 0.03554 rad.
+  rationale: >
+    The elevator actuator is allocated a slew rate of at least 6.16 rad/s (reference
+    servo, TBD register §2.4). With this command limit, a healthy actuator anywhere in
+    the τ allocation never reaches its slew limit, so it stays close to the
+    expected-position model and the elevator monitor (SYS-006) does not declare a
+    healthy actuator failed. Without it, a 5° reference step demanded 15–30 rad/s and
+    caused a false Fallback (PR-001, HAZ-01).
+  parents: []
+  hazards: [HAZ-01, HAZ-04]
+  derived: false
+  verification: test
+  acceptance: >
+    In every closed-loop scenario, |δe_cmd(k) − δe_cmd(k−1)| ≤ 0.03554 rad in every
+    frame; with the actuator at its slowest allocated rate, F6 (TP-007) and nominal
+    steps (TP-001) declare no elevator fault.
+  validation: analysis — PR-001; TBD register §2.4; FHA HAZ-01, HAZ-04
+  allocation: fsw
+  status: draft
