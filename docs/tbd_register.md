@@ -1,0 +1,108 @@
+# TBD register
+
+Every engineering number in this project is resolved here, or listed here as open.
+Project rule 3: a value is either derived or sourced (with the reference), or it stays
+`TBD-<name>` with the method and the phase that will resolve it.
+
+Status: **Resolved** (value fixed, source or derivation given), **Open** (method and
+phase stated).
+
+Frame period T = 0.01 s throughout (R-01 below).
+
+---
+
+## 1. Register
+
+| TBD | Status | Value | Source / derivation | Used in |
+|---|---|---|---|---|
+| `TBD-frame-rate` | Resolved (P2) | 100 Hz (T = 0.01 s) | §2.1 derivation (phase-lag budget, decision D1) | All timing |
+| `TBD-freshness-mechanism` | Resolved (P2) | 32-bit sample sequence counter; a sample is fresh when its counter differs from the previous frame's | Decision D2; residual risk R-03 in [FMEA](safety/FMEA.md) | SYS-002, SYS-005, HLR-001, HLR-002 |
+| `TBD-theta-valid-range` | Resolved (P2) | −π/2 ≤ θ ≤ π/2 rad | The Euler pitch angle is defined only on this interval, so any value outside it is impossible | SYS-005, HLR-002, HLR-004 |
+| `TBD-q-valid-range` | Resolved (P2), confirmed in P3 | \|q\| < 4.3633 rad/s (250 °/s) | Gyro full-scale range, FS_SEL=0 setting: InvenSense PS-MPU-6000A-00 Rev 3.1, §6.1 [3]. A reading at full scale means the sensor is saturated, so it is rejected (strict inequality). Phase 3 confirms that the worst-case \|q\| stays below this range (§2.2) | SYS-002, HLR-001 |
+| `TBD-q-stale-time`, `TBD-theta-stale-time` | Resolved (P2) | One frame with no change in the sequence counter → that sample is rejected; confirmation follows the persistence rule | Decision D2 | SYS-002, SYS-005 |
+| `TBD-q-fault-latency`, `TBD-theta-fault-latency` | Resolved (P2), budget check in P4 | Fault confirmed after **N_confirm = 2** consecutive rejected frames, i.e. mode change at most 0.01 s after the first rejected frame | §2.3 | SYS-002, SYS-005, HLR-005, HLR-006 |
+| `TBD-display-fault-latency` | Resolved (P2) | Same frame | The display output is computed after validation in the same frame (HLR-026). Delaying removal would only show data the PCF has already rejected | SYS-013, HLR-023 |
+| `TBD-attitude-hold-tolerance` | Resolved (P2) | ±0.5° (±0.008727 rad) | MIL-DTL-9490E §3.1.2.1, attitude hold, smooth air, includes sensor error [1] | SYS-001 |
+| `TBD-settling-time` | Resolved (P2) | 5 s | MIL-DTL-9490E §3.1.2.1, MIL-F-8785 Class I–III aircraft [1]. A small UAV is treated as Class I (small, light); this is a judgement | SYS-001 |
+| `TBD-ref-step-max` | Resolved (P2) | 5° (0.08727 rad) | MIL-DTL-9490E §3.1.2.1 test condition (5° attitude disturbance) [1], applied here as a reference step | SYS-001 |
+| `TBD-elevator-limit` | Resolved (P2) | ±45° (±0.7854 rad) | Elevator command limit in the source autopilot for this airframe: `mavsim_python/controllers/autopilot.py` line 46, `limit=np.radians(45)`, commit `10363e0` [2]. Contains δe_trim = −7.69° | SYS-009, HLR-018 |
+| `TBD-miscompare-threshold` | Open → P4 | — | 2 × the largest healthy \|δe_pos − δe_cmd,prev\| over all nominal closed-loop scenarios (margin factor 2 is a design choice). Upper bound: the stuck-elevator time budget (§2.3 method) | SYS-006, HLR-007 |
+| `TBD-miscompare-time` | Open → P4 | — | Smallest count for which a healthy actuator never trips during a full-range command step, using the P3 actuator model | SYS-006, HLR-007 |
+| `TBD-actuator-bandwidth` | Open → P3 | — | Allocated to the actuator as a requirement on an item outside the boundary: phase lag at ω_n ≤ 10°. The sim uses the worst actuator the allocation permits | P3 sim |
+| `TBD-sensor-noise` | Open → P3 | — | Gyro: σ = 0.13 °/s from `sensor_parameters.py` [2]. Attitude sensor: no sourced value | P3 sim |
+| `TBD-sensor-latency` | Open → P3 | — | Assumption candidate: sampled synchronously at the start of each frame | P3 sim |
+| `TBD-sp-match-tolerance` | Open → P3 | — | From the integration-error analysis | P3 exit |
+| `TBD-kp`, `TBD-ki`, `TBD-kq` | Open → P4 | — | Normal-mode gains from the control design, against SYS-001 | HLR-014 |
+| `TBD-kp-degraded` | Open → P4 | — | Degraded-mode gain from the control design, against SYS-003 | HLR-015 |
+| `TBD-degraded-tolerance` | Open → P4 | — | Steady-state error achieved by the degraded-mode design, against SYS-003 | SYS-003 |
+| `TBD-degraded-cmd-limit` | Open → P4 | — | Elevator travel the degraded law needs for a `TBD-ref-step-max` step, plus a margin | SYS-004, HLR-016 |
+
+---
+
+## 2. Derivations
+
+### 2.1 Frame rate (decision D1)
+
+A digital controller holds its output constant between samples (zero-order hold). On
+average this delays the signal by half a frame, T/2. At frequency ω, a pure delay τ
+costs a phase of ω·τ.
+
+The fastest dynamics the pitch loop works against are the short-period mode,
+ω_n = 10.783 rad/s ([CONOPS](conops.md) §6.4). The phase budget for sampling is set at
+**5° (0.08727 rad)**. This is a design allocation, approved as decision D1.
+
+$$\omega_n \frac{T}{2} \le 0.08727 \;\Rightarrow\; T \le \frac{2(0.08727)}{10.783} = 0.01619\ \text{s} \;\Rightarrow\; f \ge 61.8\ \text{Hz}$$
+
+**Chosen: 100 Hz (T = 0.01 s).** That gives a phase lag of 10.783 × 0.005 = 0.0539 rad
+(3.09°), inside the budget, with a round frame period. 50 Hz would cost 6.18° and break
+the budget.
+
+### 2.2 Gyro range check (to be confirmed in Phase 3)
+
+The PS-MPU-6000A-00 options are ±250, ±500, ±1000 and ±2000 °/s. Using the smallest
+range gives the finest resolution. Phase 3 checks that the largest \|q\| the plant can
+reach is below 250 °/s: full elevator travel (±45°) applied as a step from trim, using
+the linear model. If it is not, the next range up is selected and recorded as a change.
+
+### 2.3 Fault confirmation count (persistence)
+
+Each frame, each sensor sample is either **accepted** or **rejected**:
+- A rejected sample is never used. The controller keeps using the last accepted value.
+- A fault is **confirmed**, and the mode changes, after N_confirm consecutive rejected
+  frames.
+
+N_confirm has two bounds:
+- **Lower bound (availability):** one corrupted or missing frame must not cost the
+  aircraft its control law. Riding through a single bad frame needs **N_confirm ≥ 2**.
+  The one-frame tolerance is a design choice, stated here.
+- **Upper bound (safety):** fault detection plus reaction must take no more than 50 %
+  of the time from fault onset to the hazard (decision D4).
+  - The hazard is α reaching α₀ = 0.47 rad, the stall-blend angle of the source aero
+    model [2].
+  - The time to the hazard is measured in Phase 4. The closed loop runs with sample
+    rejection and hold active but confirmation disabled, so it measures how long the
+    aircraft can tolerate the hold.
+  - The analysis program links the controller and the plant. Flight code is not
+    modified.
+
+**Chosen: N_confirm = 2**, the smallest value that meets the lower bound. This is the
+fastest confirmation that still rides through a single glitch. The mode changes in the
+frame of the second consecutive rejection, so the latency is 0.01 s after the first
+rejected frame. Phase 4 must show that 0.02 s ≤ 50 % of the measured time to hazard. If
+it does not, a problem report is raised.
+
+---
+
+## 3. References
+
+1. MIL-DTL-9490E, *Flight Control Systems — Design, Installation and Test of Piloted
+   Aircraft, General Specification For*, §3.1.2.1 "Attitude hold (pitch and roll)".
+   Read via the eMilSpec mirror:
+   <https://aircraftandairframestructuralcompone.emilspec.com/MIL-DTL-9490/page10.html>.
+   This is the successor to MIL-F-9490D; the D text itself was not available to the
+   project.
+2. `byu-magicc/mavsim_public`, commit `10363e0eaeb16a61a7463505f8e122a9eb7e2b4e`:
+   `parameters/aerosonde_parameters.py`, `parameters/sensor_parameters.py`,
+   `controllers/autopilot.py`.
+3. InvenSense, *MPU-6000 and MPU-6050 Product Specification*, PS-MPU-6000A-00,
+   Revision 3.1, 24 Oct 2011, §6.1 Gyroscope Specifications.
