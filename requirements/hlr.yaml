@@ -118,21 +118,18 @@
 - id: HLR-007
   statement: >
     The monitor component shall confirm an elevator fault when the elevator position
-    differs from the previous frame's elevator command by more than
-    0.36 rad, or is non-finite, for 3 consecutive
-    frames.
+    differs from the expected elevator position (HLR-020) by more than 0.10 rad, or
+    is non-finite, for 4 consecutive frames.
   rationale: >
-    Detects jam, runaway or bad position feedback (SYS-006). Comparing against the
-    previous frame's command allows for the actuator having had one frame to respond.
-    A non-finite position cannot show agreement, so it counts as a miscompare.
+    Detects jam, runaway or bad position feedback (SYS-006). A non-finite position
+    cannot show agreement, so it counts as a miscompare. Values from AN_002 (CR-003).
   parents: [SYS-006]
   hazards: [HAZ-04, HAZ-01]
   derived: false
   verification: test
   acceptance: >
-    Error above threshold for the required count confirms; one frame fewer does not;
-    error at or below threshold restarts the count; a NaN position counts as a
-    miscompare.
+    Error above threshold for 4 frames confirms; 3 frames do not; error at or below
+    threshold restarts the count; a NaN position counts as a miscompare.
   allocation: fsw/monitor
   status: draft
 
@@ -318,18 +315,22 @@
 
 - id: HLR-020
   statement: >
-    The monitor component shall compare the elevator position with the limited
+    The monitor component shall compute the expected elevator position each frame by
+    applying a first-order actuator model, time constant 0.012264 s, to the limited
     elevator command output in the previous frame.
   rationale: >
-    A healthy actuator follows the limited command, so command saturation alone never
-    produces a miscompare (SYS-010).
+    A healthy actuator follows the limited command with a lag. Modelling that lag
+    removes it from the miscompare error (CR-003), and because the model is driven by
+    the limited command, saturation alone never produces a miscompare (SYS-010). The
+    time constant is the middle of the actuator allocation (docs/tbd_register.md).
   parents: [SYS-010, SYS-006]
   hazards: [HAZ-01]
   derived: false
   verification: test
   acceptance: >
-    With the command saturated and the position equal to the limited command, no
-    miscompare frame is counted.
+    The expected position follows the discrete first-order response to the previous
+    limited command; with a saturated command and a healthy actuator, no miscompare
+    frame is counted.
   allocation: fsw/monitor
   status: draft
 

@@ -4,7 +4,7 @@
 |---|---|
 | Document | FMEA (short) |
 | Phase | 1 |
-| Status | Rev. 1 — FM-02 split for the freshness decision (CR-001); self-reviewed by Claude, Ishmael review pending |
+| Status | Rev. 2 — FM-07/08 detection by the expected-position monitor (CR-003); self-reviewed by Claude, Ishmael review pending |
 | Scope | Equipment at the PCF boundary ([CONOPS](../conops.md) §2): pitch-rate gyro, attitude sensor, elevator actuator, elevator position feedback, GCS link |
 
 The [FHA](FHA.md) works **top-down**, from functions to failure conditions. This FMEA
@@ -36,8 +36,8 @@ scenarios in CLAUDE.md.
 | FM-04 | Pitch-rate gyro | In-range bias or scale error | Rate slightly wrong but plausible | Damping changed; small attitude offset in Normal mode | HAZ-02 | **Not detectable** with a single gyro (ASM-10) | None. Residual risk R-02 (§2) | — |
 | FM-05 | Attitude sensor | Validity false, out-of-range, NaN/inf, or stale | No usable pitch attitude | Attitude loop acts on bad data; misleading display | HAZ-03, HAZ-06 | Validity, range, finiteness and freshness checks | Safe; pitch removed from display, failure flag shown | F4 |
 | FM-06 | Attitude sensor | Slow drift (bias growing over time) | Attitude plausible but wrong | Aircraft held at a wrong attitude; display misleading | HAZ-03, HAZ-06 | **Not detectable** with a single sensor (ASM-10) | None. Residual risk R-01 (§2) | F7 |
-| FM-07 | Elevator actuator | Jam (stuck at a position) | Elevator does not move | Loss of pitch control, crew unaware | HAZ-04, HAZ-01 | Command vs position miscompare | Safe; fault annunciated | F5 |
-| FM-08 | Elevator actuator | Runaway or hardover | Elevator moves without or against command | Large pitch excursion | HAZ-04, HAZ-05 | Command vs position miscompare (same monitor as FM-07) | Safe; fault annunciated | Covered by the F5 monitor; no separate scenario |
+| FM-07 | Elevator actuator | Jam (stuck at a position) | Elevator does not move | Loss of pitch control, crew unaware | HAZ-04, HAZ-01 | Position vs expected-position miscompare (CR-003). A jam is detected once the commands would have moved a healthy actuator more than 0.10 rad away from it | Safe; fault annunciated | F5 |
+| FM-08 | Elevator actuator | Runaway or hardover | Elevator moves without or against command | Large pitch excursion | HAZ-04, HAZ-05 | Position vs expected-position miscompare (same monitor as FM-07) | Safe; fault annunciated | Covered by the F5 monitor; no separate scenario |
 | FM-09 | Elevator position feedback | Erroneous or failed position signal | Position disagrees with the real elevator | Either a false miscompare (nuisance Safe) or a masked real jam | HAZ-04, HAZ-01 | Miscompare detects the **disagreement** but cannot tell which side failed | Safe (conservative) | — |
 | FM-10 | GCS link (outside the boundary) | Link loss or frozen display data at the GCS | Display stops updating | Crew sees stale attitude and mode | HAZ-06, HAZ-08 | **Not detectable by the PCF.** The PCF only produces display data | Out of scope; link monitoring belongs to the GCS / link function | — |
 
@@ -85,3 +85,4 @@ system requirement in `requirements/system.yaml`.
 |---|---|---|---|
 | 2026-12-10 | Ishmael | Approved | Phase 1 |
 | 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 1: FM-02a/b, R-03 (CR-001) |
+| 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 2: expected-position miscompare (CR-003) |

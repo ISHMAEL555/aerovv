@@ -108,21 +108,23 @@
   status: draft
 - id: SYS-006
   statement: >
-    The PCF shall enter Safe mode when the elevator position differs from the elevator
-    command by more than 0.36 rad for 3 consecutive
-    frames (0.03 s).
+    The PCF shall enter Safe mode when the elevator position differs from the
+    position expected from the elevator commands by more than 0.10 rad for 4
+    consecutive frames (0.04 s).
   rationale: >
     A jammed, runaway or mis-reporting elevator means the control law no longer has
-    the authority it assumes (HAZ-04, HAZ-01). The persistence time stops normal
-    actuator lag being declared a fault.
+    the authority it assumes (HAZ-04, HAZ-01). Comparing against the expected position
+    (a model of a healthy actuator) instead of the raw command removes the normal
+    actuator lag from the error, allowing a small threshold (CR-003; was 0.36 rad
+    against the previous command).
   parents: []
   hazards: [HAZ-04, HAZ-01]
   derived: false
   verification: test
   acceptance: >
-    With the elevator stuck (fault F5), Safe mode is active after the miscompare
-    persists for 3 frames; with a healthy actuator, no miscompare is
-    declared.
+    With the elevator stuck (fault F5), Safe mode is active once the miscompare has
+    persisted for 4 frames; with a healthy actuator anywhere in the allocated range
+    (time constant 0.008176 to 0.016352 s), no elevator fault is declared.
   validation: analysis — FHA HAZ-04; FMEA FM-07, FM-08, FM-09
   allocation: fsw
   status: draft

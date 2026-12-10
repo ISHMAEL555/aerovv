@@ -78,6 +78,9 @@ time scale, so the 20 ms latency is far inside the budget. **N_confirm = 2 confi
 
 ## 4. Elevator miscompare constants (AN_002, AN_003)
 
+> **Superseded by CR-003** (see §4a). The table below is the Phase 4 design, kept as the
+> record of why the change was made.
+
 | Constant | Rule | Analysis result | Value |
 |---|---|---|---|
 | Threshold | ≥ 2 × the largest healthy \|δe_pos − δe_cmd,prev\| in nominal operation (hold, ±5° steps) | Largest healthy error 0.1797 rad, so rule ≥ 0.3594 | **0.36 rad (20.6°)** |
@@ -96,6 +99,29 @@ only once the command moves more than 20.6° away from the jammed position:
 
 Comparing against a *model* of the expected actuator position would remove the lag from
 the error and allow a much smaller threshold.
+
+## 4a. After CR-003: expected-position monitor
+
+The FSW models a healthy actuator:
+
+x_k = x_{k−1} + 0.55754·(δe_cmd,k−1 − x_{k−1})
+
+This is the exact zero-order-hold discretisation of a first-order lag with
+τ_m = 0.012264 s, the middle of the actuator allocation [0.008176, 0.016352] s.
+
+| Constant | Rule | Analysis result | Value |
+|---|---|---|---|
+| Threshold | ≥ 2 × the largest healthy \|δe_pos − x\| in nominal operation, at **both** ends of the τ allocation | 0.0491 rad, so rule ≥ 0.0982 | **0.10 rad (5.7°)** |
+| Frames | > the frames a healthy actuator (either end) stays above the threshold after a full-range step | 3 | **4 (40 ms)** |
+
+**Results:**
+- Stuck-elevator detection: 0.04 s (AN_003, TP-006).
+- TP-011, the fast end of the allocation with a 30° step: no false fault. The largest
+  healthy error was 0.131 rad, for single frames only.
+
+**Remaining limitation:** a jam is still invisible while the commands keep a healthy
+actuator within 0.10 rad of the jammed position. That is now a 5.7° band instead of
+20.6°.
 
 ## 5. Values not derived here
 
