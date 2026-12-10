@@ -8,13 +8,23 @@
 //   F5 ElevatorStuck actuator frozen at its position at onset
 //   F7 ThetaDrift    pitch attitude reads theta + value * (t - t_start); value in rad/s
 //   (F6 is a large reference step, not a fault; it is set in the scenario.)
+// Added by CR-007 (actuator fault classes, ER1-19):
+//   ElevatorJamAt          actuator ignores the command, drives to position `value` (rad)
+//                          and stays there: a jam at an arbitrary position
+//   ElevatorRunaway        actuator ignores the command and drives to the stop on the
+//                          side of sign(`value`)
+//   ElevatorFeedbackBias   reported elevator position = true position + `value` (rad);
+//                          the actuator itself is healthy
 #pragma once
 
 #include "sensors.hpp"
 
 namespace aerovv::sim {
 
-enum class FaultType { None, QDropout, QStale, QValue, ThetaInvalid, ElevatorStuck, ThetaDrift };
+enum class FaultType {
+    None, QDropout, QStale, QValue, ThetaInvalid, ElevatorStuck, ThetaDrift,
+    ElevatorJamAt, ElevatorRunaway, ElevatorFeedbackBias
+};
 
 struct FaultConfig {
     FaultType type;
@@ -32,6 +42,13 @@ public:
 
     // True when the actuator is frozen at time t.
     bool elevator_stuck(double t) const;
+
+    // Position the actuator drives towards at time t: the FSW command, unless a jam-at or
+    // runaway fault replaces it.
+    double actuator_target(double t, double de_cmd) const;
+
+    // Elevator position reported to the FSW at time t (true position, plus any bias).
+    double reported_position(double t, double de_true) const;
 
 private:
     bool active(double t) const;

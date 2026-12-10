@@ -1,5 +1,7 @@
 #include "fault_injector.hpp"
 
+#include "actuator.hpp"
+
 namespace aerovv::sim {
 
 FaultInjector::FaultInjector(const FaultConfig& cfg)
@@ -36,6 +38,9 @@ void FaultInjector::apply(double t, SensorReading& q, SensorReading& theta) {
             theta.value += cfg_.value * (t - cfg_.t_start);
             break;
         case FaultType::ElevatorStuck:
+        case FaultType::ElevatorJamAt:
+        case FaultType::ElevatorRunaway:
+        case FaultType::ElevatorFeedbackBias:
         case FaultType::None:
             break;
     }
@@ -43,6 +48,26 @@ void FaultInjector::apply(double t, SensorReading& q, SensorReading& theta) {
 
 bool FaultInjector::elevator_stuck(double t) const {
     return cfg_.type == FaultType::ElevatorStuck && active(t);
+}
+
+double FaultInjector::actuator_target(double t, double de_cmd) const {
+    if (!active(t)) {
+        return de_cmd;
+    }
+    if (cfg_.type == FaultType::ElevatorJamAt) {
+        return cfg_.value;
+    }
+    if (cfg_.type == FaultType::ElevatorRunaway) {
+        return (cfg_.value >= 0.0) ? kElevatorStop : -kElevatorStop;
+    }
+    return de_cmd;
+}
+
+double FaultInjector::reported_position(double t, double de_true) const {
+    if (cfg_.type == FaultType::ElevatorFeedbackBias && active(t)) {
+        return de_true + cfg_.value;
+    }
+    return de_true;
 }
 
 }  // namespace aerovv::sim

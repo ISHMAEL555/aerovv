@@ -1,0 +1,1 @@
+{"name": "TP-013b elevator and pitch-rate faults confirmed in the same frame", "duration": 10.0, "seed": 29, "faults": [{"type": "elevator_feedback_bias", "t_start": 4.98, "value": 0.20}, {"type": "q_dropout", "t_start": 5.0}]}

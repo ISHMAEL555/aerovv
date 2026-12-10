@@ -16,10 +16,10 @@ The controller is deliberately simple. The product is the assurance chain:
 
 | | |
 |---|---|
-| Safety | FHA: 8 failure conditions (6 Hazardous, 2 Major) → FDAL B; FMEA with 3 recorded residual risks |
+| Safety | FHA: 8 failure conditions (6 Hazardous, 2 Major) → FDAL B; FMEA with 4 recorded residual risks (3 undetectable, 1 detected but not recoverable) |
 | Requirements | 15 SYS → 27 HLR → 25 LLR; every number derived, sourced or analysed ([TBD register](docs/tbd_register.md)) |
 | Software | C++17 `src/fsw`, Level B-style: `-Werror`, cppcheck clean, no dynamic memory, every function traced |
-| Verification | 53 unit/integration tests (normal + robustness per LLR), 30 closed-loop test cases over 15 fault and nominal scenarios (F1–F7), 7 simulator validation tests, 3 analyses |
+| Verification | 53 unit/integration tests (normal + robustness per LLR), 75 closed-loop test cases over 25 fault and nominal scenarios (F1–F7, actuator fault classes, simultaneous faults), 7 simulator validation tests, 3 analyses |
 | Coverage | 100 % statement, decision and masking MC/DC, from requirement-based tests only |
 | Trace | 67/67 requirements verified, 0 gaps; the CI job fails on any gap |
 
@@ -68,7 +68,7 @@ Outputs:
 | `tests/sim/`, `tests/analysis/`, `tests/tools/` | Simulator validation, analyses, trace-tool self-tests |
 | `tools/` | `trace_matrix.py`, `make_report.py`, `control_design.py`, `reproduce.sh` |
 | `docs/reviews/` | Requirements checklist, MC/DC example, coverage analysis, external review 01 and its dispositions |
-| `docs/change_log.md` | Change requests CR-001..006 and problem report PR-001 |
+| `docs/change_log.md` | Change requests CR-001..007 and problem report PR-001 |
 | `docs/phase_log.md` | What was built in each phase, decisions, findings, interview questions |
 
 ## Status

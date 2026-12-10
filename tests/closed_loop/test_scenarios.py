@@ -4,6 +4,7 @@ Each test runs the C++ sim (plant + sensors + actuator + fault injector + unmodi
 flight software) on a scenario file and judges the log against the acceptance
 criteria in requirements/*.yaml. Procedures: docs/test_procedures/TP-nnn.md.
 """
+import json
 import math
 from pathlib import Path
 
@@ -226,3 +227,131 @@ def test_tp011_fast_actuator_no_false_miscompare(run_scenario, metrics):
     saturated = sum(1 for u in log.de_cmd if abs(u) >= DE_MAX - 1e-12)
     metrics.update(max_position_minus_expected_rad=worst, saturated_frames=saturated)
     assert saturated > 0
+
+
+# ---------------------------------------------------------------- added by CR-007
+ALPHA0 = 0.47  # rad, stall-blend angle of the source aero model: the hazard (TBD register §2.3)
+
+
+def monitor_confirm_index(log, reported_pos):
+    """Independent re-computation of the elevator monitor (HLR-020, SYS-006): first frame
+    in which |reported position - expected| > threshold for the 4th consecutive frame."""
+    count, expected = 0, DE_TRIM
+    for i in range(1, log.n):
+        expected += ACTUATOR_MODEL_GAIN * (log.de_cmd[i - 1] - expected)
+        count = count + 1 if abs(reported_pos(i) - expected) > MISCOMPARE_THRESHOLD else 0
+        if count == MISCOMPARE_FRAMES:
+            return i
+    return None
+
+
+def pitch_change_deg(log, t0, dt):
+    """Change in pitch attitude (deg) over dt seconds after t0. A dive is the hazard an
+    actuator runaway creates; alpha (the stall criterion) can stay well below ALPHA0."""
+    return math.degrees(log.theta[log.idx(t0 + dt)] - log.theta[log.idx(t0)])
+
+
+@pytest.mark.parametrize("scenario", ["tp012_jam_at_offset", "tp012_jam_in_band", "tp012_runaway"])
+def test_tp012_actuator_fault_classes(run_scenario, metrics, scenario):
+    """Jam at an arbitrary position (outside and inside the 0.10 rad band) and runaway:
+    Fallback, source elevator, exactly when the miscompare has persisted for 4 frames;
+    never before. The test records when (or whether) that happens, the pitch change in
+    the first second and the largest |alpha|. Fallback cannot move a jammed or runaway
+    elevator: these are measurements of consequence, not pass criteria.
+
+    Verifies: SYS-006, SYS-012, HLR-007, HLR-011, HLR-013, HLR-020
+    Procedure: TP-012
+    """
+    log = run_scenario(scenario)
+    k = monitor_confirm_index(log, lambda i: log.de_pos[i])
+    end = k if k is not None else log.n
+    assert all(m == NORMAL for m in log.mode[:end])
+    if k is not None:
+        assert all(m == FALLBACK for m in log.mode[k:])
+        assert all(s == SRC_ELEV for s in log.fault_source[k:])
+    metrics.update(detection_time_s=None if k is None else round(k * T - 5.0, 2),
+                   pitch_change_1s_deg=pitch_change_deg(log, 5.0, 1.0),
+                   max_abs_alpha_rad=max(abs(a) for a in log.alpha))
+    if scenario != "tp012_jam_in_band":
+        assert k is not None, "jam outside the band / runaway must be detected"
+
+
+def test_tp012_feedback_bias_nuisance_fallback(run_scenario, metrics):
+    """Position-feedback bias of +0.20 rad with a healthy elevator: the monitor sees the
+    disagreement and enters Fallback (source elevator) on the 4th frame. It cannot tell a
+    feedback fault from an actuator fault (FMEA FM-09), so this is a nuisance Fallback.
+
+    Verifies: SYS-006, SYS-012, HLR-007, HLR-011
+    Procedure: TP-012
+    """
+    log = run_scenario("tp012_feedback_bias")
+    onset = log.idx(5.0)
+    k = monitor_confirm_index(log, lambda i: log.de_pos[i] + (0.20 if i >= onset else 0.0))
+    assert k == onset + MISCOMPARE_FRAMES - 1
+    assert all(m == NORMAL for m in log.mode[:k])
+    assert all(m == FALLBACK for m in log.mode[k:])
+    assert all(s == SRC_ELEV for s in log.fault_source[k:])
+    metrics.update(detection_time_s=round(k * T - 5.0, 2))
+
+
+@pytest.mark.parametrize("scenario, changes", [
+    ("tp013_q_and_theta", [(5.01, FALLBACK, SRC_THETA)]),
+    ("tp013_q_and_elevator", [(5.01, FALLBACK, SRC_ELEV)]),
+    ("tp013_q_then_theta", [(5.01, DEGRADED, SRC_Q), (8.01, FALLBACK, SRC_THETA)]),
+    ("tp013_theta_then_q", [(5.01, FALLBACK, SRC_THETA)]),
+])
+def test_tp013_simultaneous_and_sequential_faults(run_scenario, scenario, changes):
+    """Several faults: the mode and fault source change exactly at the listed frames and
+    nowhere else; simultaneous confirmations give the prioritised source (attitude, then
+    elevator, then pitch rate); modes latch.
+
+    Verifies: SYS-008, SYS-012, HLR-010, HLR-011, HLR-012, HLR-013
+    Procedure: TP-013
+    """
+    log = run_scenario(scenario)
+    observed = [(round(i * T, 2), log.mode[i], log.fault_source[i])
+                for i in range(1, log.n) if (log.mode[i], log.fault_source[i]) != (log.mode[i - 1], log.fault_source[i - 1])]
+    assert observed == changes
+
+
+@pytest.mark.parametrize("scenario, t_fault", [("tp014_entry_peak_q", 2.14), ("tp014_entry_off_trim", 2.06)])
+def test_tp014_fallback_entry_during_transient(run_scenario, metrics, scenario, t_fault):
+    """Attitude invalid during a 5 deg step transient, timed so Fallback is entered at the
+    peak pitch rate (+5 deg step) or with the command furthest from trim (-5 deg step):
+    Fallback on the 2nd frame; the command ramps to trim within the rate limit and then
+    holds trim exactly; |alpha| stays below the hazard for the next 10 s.
+
+    Verifies: SYS-005, SYS-007, SYS-015, HLR-010, HLR-017, HLR-027
+    Procedure: TP-014
+    """
+    log = run_scenario(scenario)
+    assert_mode_change(log, t_fault, FALLBACK, SRC_THETA)
+    k = log.idx(t_fault + T)
+    reached = next((i for i in range(k, log.n) if log.de_cmd[i] == DE_TRIM), None)
+    assert reached is not None, "command never reached trim"
+    assert all(log.de_cmd[i] == DE_TRIM for i in range(reached, log.n))
+    assert all(abs(log.de_cmd[i] - log.de_cmd[i - 1]) <= CMD_RATE_STEP + 1e-8 for i in range(k, log.n))
+    max_alpha = max(abs(log.alpha[i]) for i in log.between(t_fault + T, t_fault + T + 10.0))
+    metrics.update(q_at_entry_deg_s=math.degrees(log.q[k]),
+                   cmd_off_trim_at_entry_rad=abs(log.de_cmd[k - 1] - DE_TRIM),
+                   frames_to_trim=reached - k, max_abs_alpha_10s_rad=max_alpha)
+    assert max_alpha < ALPHA0
+
+
+@pytest.mark.parametrize("scenario", SCENARIO_NAMES)
+def test_tp015_no_false_alarm_before_any_fault(run_scenario, scenario):
+    """False-alarm check on every scenario: before the first injected fault (the whole run
+    if there is none) the mode stays Normal and no fault source is set. A check, not a
+    statistical false-alarm rate.
+
+    Verifies: SYS-006, SYS-010
+    Procedure: TP-015
+    """
+    spec = json.loads((Path(__file__).resolve().parent / "scenarios" / f"{scenario}.json").read_text())
+    faults = ([spec["fault"]] if "fault" in spec else []) + spec.get("faults", [])
+    t_first = min((f["t_start"] for f in faults), default=math.inf)
+    log = run_scenario(scenario)
+    pre = [i for i in range(log.n) if i * T < t_first - 5e-7]
+    assert pre, "no fault-free frames to check"
+    assert all(log.mode[i] == NORMAL and log.fault_source[i] == SRC_NONE for i in pre)
+

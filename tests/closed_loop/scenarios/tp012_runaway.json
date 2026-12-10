@@ -1,0 +1,1 @@
+{"name": "TP-012c elevator runaway to the +45 deg stop", "duration": 10.0, "seed": 26, "fault": {"type": "elevator_runaway", "t_start": 5.0, "value": 1.0}}

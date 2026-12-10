@@ -1,0 +1,1 @@
+{"name": "TP-012a elevator jams at trim + 0.20 rad", "duration": 15.0, "seed": 24, "fault": {"type": "elevator_jam_at", "t_start": 5.0, "value": 0.0657}}

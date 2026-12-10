@@ -34,9 +34,10 @@ fault monitoring, using the assurance chain as the product: hazard → requireme
 - **Verification:**
   - 53 requirement-based unit and integration tests, with a normal and a robustness
     test for every LLR;
-  - 30 closed-loop cases across 11 test procedures (faults F1–F7, latching, invalid
-    reference, actuator allocation edge, and the command rate limit checked on every
-    scenario);
+  - 75 closed-loop cases across 15 test procedures and 25 scenarios (faults F1–F7,
+    latching, invalid reference, actuator allocation edge, jam at an arbitrary
+    position, runaway, feedback fault, simultaneous faults, fallback entry from a
+    transient; the command rate limit and a false-alarm check run on every scenario);
   - 100 % statement, decision and (masking) MC/DC coverage from requirement-based tests
     only.
 - **Trace:** 67/67 requirements verified by passing tests, 0 gaps. The trace tool fails
@@ -49,6 +50,8 @@ fault monitoring, using the assurance chain as the product: hazard → requireme
   - one design defect found when a realistic actuator slew limit was added (PR-001):
     the elevator monitor declared a healthy actuator failed. Fixed by CR-006 (FSW
     command rate limit);
+  - elevator jam and runaway are detected in 0.05 s but cannot be recovered by the
+    PCF (residual risk R-04): a runaway pitches the aircraft down 68° in one second;
   - one residual risk (slow attitude drift, F7) quantified: a 5° unannunciated attitude
     error.
 
@@ -83,6 +86,9 @@ Sources: [FHA](safety/FHA.md), [FMEA](safety/FMEA.md).
   - R-01: slow attitude drift;
   - R-02: gyro bias;
   - R-03: stuck gyro with a live sequence counter.
+
+  It also records one detected but unrecoverable risk (CR-007):
+  - R-04: elevator jam away from trim or runaway; Fallback cannot move the elevator.
 - **DAL.** FDAL B for both functions. IDAL B for the single, unpartitioned software
   item. The EASA table would allow C; B was kept as the ARP4754B default and the
   conservative choice.
@@ -148,7 +154,7 @@ Source: [SVP](plans/SVP.md).
 | Level | What | Expected results from |
 |---|---|---|
 | Unit / integration | Each LLR, normal + robustness (TC_001..053) | LLR text |
-| Closed loop | HLR / SYS, written procedures TP-001..011, unmodified FSW in the sim | SYS/HLR acceptance criteria |
+| Closed loop | HLR / SYS, written procedures TP-001..015, unmodified FSW in the sim | SYS/HLR acceptance criteria |
 | Model validation | Simulator vs hand calculation (MV_001..007) | CONOPS §5–6 |
 | Analysis | Constants and time budgets (AN_001..003) | TBD register, control design |
 | Structural coverage | Statement + decision (Level B); MC/DC demonstration | TC_ tests only |
@@ -163,11 +169,11 @@ Source: [SVP](plans/SVP.md).
 | Evidence | Passed / run |
 |---|---|
 | Unit and integration tests, requirement-based (TC_) | 53/53 |
-| Closed-loop test cases (pytest, TP-001..TP-011) | 30/30 |
+| Closed-loop test cases (pytest, TP-001..TP-015) | 75/75 |
 | Model validation of the simulator (MV_) | 7/7 |
 | Analyses justifying constants (AN_) | 3/3 |
 
-Trace matrix: **Result: PASS.** 67/67 requirements verified by passing tests; 65 requirement-based tests, 75 results read; 0 gap(s).
+Trace matrix: **Result: PASS.** 67/67 requirements verified by passing tests; 70 requirement-based tests, 80 results read; 0 gap(s).
 <!-- END GENERATED: verification -->
 
 ### 7.2 Structural coverage *(generated)*
@@ -220,6 +226,12 @@ Values printed by the tests in this run:
 | `test_tp007_large_command_saturates_without_fault` | error_after_recovery_deg = 0.004132, saturated_frames = 15, saturation_time_s = 0.15 |
 | `test_tp008_slow_attitude_drift_not_detected` | sensor_bias_at_end_deg = 5, true_attitude_error_at_end_deg = -4.998 |
 | `test_tp011_fast_actuator_no_false_miscompare` | max_position_minus_expected_rad = 0.01338, saturated_frames = 21 |
+| `test_tp012_actuator_fault_classes[tp012_jam_at_offset]` | detection_time_s = 0.05, max_abs_alpha_rad = 0.05353, pitch_change_1s_deg = -15.79 |
+| `test_tp012_actuator_fault_classes[tp012_jam_in_band]` | detection_time_s = 0.16, max_abs_alpha_rad = 0.0535, pitch_change_1s_deg = -3.975 |
+| `test_tp012_actuator_fault_classes[tp012_runaway]` | detection_time_s = 0.05, max_abs_alpha_rad = 0.2736, pitch_change_1s_deg = -67.92 |
+| `test_tp012_feedback_bias_nuisance_fallback` | detection_time_s = 0.03 |
+| `test_tp014_fallback_entry_during_transient[tp014_entry_off_trim-2.06]` | cmd_off_trim_at_entry_rad = 0.2494, frames_to_trim = 7, max_abs_alpha_10s_rad = 0.06012, q_at_entry_deg_s = -11.44 |
+| `test_tp014_fallback_entry_during_transient[tp014_entry_peak_q-2.14]` | cmd_off_trim_at_entry_rad = 0.1699, frames_to_trim = 4, max_abs_alpha_10s_rad = 0.1055, q_at_entry_deg_s = 31.17 |
 <!-- END GENERATED: closed_loop -->
 
 <!-- BEGIN GENERATED: figures -->
@@ -234,6 +246,17 @@ Figures (generated, not committed): `build/report/tp001_nominal_steps.png`, `bui
   false fault, and the aircraft recovers afterwards.
 - **F7:** passes *as not detected*, and shows the true consequence: the aircraft follows
   the drifting sensor about 5° off attitude while the display looks valid.
+- **Actuator fault classes (TP-012, CR-007):** a jam 0.20 rad off trim and a runaway
+  are detected in 0.05 s; a jam inside the 0.10 rad band in 0.16 s, once the
+  controller commands away from it. A position-feedback bias gives a nuisance Fallback
+  at 5.03 s. Detection is not recovery: the runaway pitches the aircraft down 68° in
+  the first second (R-04).
+- **Several faults (TP-013):** simultaneous confirmations give the prioritised source;
+  later faults do not change a latched mode.
+- **Fallback entry from a transient (TP-014):** entry at the peak pitch rate (31 °/s)
+  reaches trim in 4 frames; |α| stays below 0.11 rad.
+- **False-alarm check (TP-015):** no mode change before the first injected fault in any
+  of the 25 scenarios. A check, not a rate.
 
 ## 8. Change control
 
@@ -247,6 +270,7 @@ Source: [change_log.md](change_log.md).
 | CR-004 | Safe mode renamed Fallback; safe-state claims removed | From external review 01 ([dispositions](reviews/external_review_01.md)) |
 | CR-005 | Freshness interface contract; counter must advance by exactly 1 | From external review 01 |
 | CR-006 | Elevator command rate limit; actuator slew-rate allocation | Fixes PR-001, found while adding the actuator rate limit asked for by external review 01 |
+| CR-007 | New fault scenarios: actuator fault classes, simultaneous faults, fallback entry, false-alarm check | Verification only; found residual risk R-04 |
 
 **CR-003 in detail:**
 - **Impact analysis before editing.** It listed 8 requirements to change and 1 to add,
@@ -270,6 +294,8 @@ Source: [change_log.md](change_log.md).
 | 8 | 8 | CI coverage step failed: gcovr picked up CMake's compiler-id `.gcno` (CI CMake version only) | Search path restricted to `src/fsw` objects; identical numbers |
 | 9 | 9 | Plot of TP-005: after Fallback is entered from a 5° climb attitude, the true pitch drifts up at about 0.1 °/s (trim elevator is set for level flight, and a climb needs less lift) | Shows that fallback is not a safe state. Originally read as consistent with the FHA HAZ-08 rationale; external review 01 challenged that rationale and CR-004 removed it. The constant-speed model cannot show the phugoid that would follow. Recorded as a limitation (§10) |
 | 10 | Review | With the actuator slew-limited to the reference servo's speed (6.16 rad/s), a healthy elevator was declared failed on a nominal 5° step and in F6 (PR-001) | Design defect: the monitor and gain sizing assumed an actuator with no rate limit. Fixed by CR-006; stuck-elevator detection 0.04 → 0.07 s |
+| 11 | Review | TP-012: a runaway is detected in 0.05 s, but the aircraft pitches down 68° in one second while α stays below the 0.47 rad stall criterion. The α-based time-to-hazard measure (AN_001, AN_003) would not have seen it | Recorded as residual risk R-04 (detected, not recoverable by the PCF). TP-012 records pitch change instead of α. Using α alone as "the hazard" is a limitation of AN_001/AN_003 (§10) |
+| 12 | Review | TP-014 first timed the attitude fault at 2.05 s and entered Fallback at only 8 °/s, which did not test "high pitch rate" | Test design. Re-timed from TP-001's response: entry at the 31 °/s peak (+5°) and at the largest command offset (−5°) |
 
 One problem report was raised, PR-001 (finding 10), a design defect found by adding a
 realistic actuator model, not by a test of the original requirements. All other
@@ -282,7 +308,10 @@ deviations were in test design, in the first control design, or in the monitor d
 - R-01: slow attitude drift, quantified in TP-008;
 - R-02: gyro bias;
 - R-03: stuck gyro with a live counter;
-- a jam that sits within 0.10 rad of a healthy actuator's expected position.
+- a jam that sits within 0.10 rad of a healthy actuator's expected position (TP-012:
+  found after 0.16 s, once the controller commands away from it);
+- R-04: elevator jam away from trim or runaway, detected but not recoverable by the PCF;
+  needs actuator-level mitigation outside the boundary.
 
 **Model limitations:**
 - short period only (constant speed, no phugoid);
@@ -299,6 +328,10 @@ deviations were in test design, in the first control design, or in the monitor d
 - no tool qualification (gcovr, the trace tool; only self-tests for the latter);
 - no target hardware or timing;
 - no certification liaison.
+
+**Hazard measure:** AN_001 and AN_003 take |α| ≥ 0.47 rad (stall) as the hazard. TP-012
+shows that a runaway produces a steep dive with α well below that, so these analyses
+under-state actuator-fault consequences (finding 11).
 
 **Quantitative safety:** not done. Whether a single-sensor design meets "Extremely
 Remote" needs a fault-tree analysis with failure rates.
