@@ -1,43 +1,84 @@
 name: CI
 
+# One push regenerates all verification evidence: build, unit / model / analysis tests,
+# closed-loop tests, structural coverage, static analysis, trace matrix (which fails the
+# job on any gap) and the trace tool's own tests. Evidence is published as artifacts and
+# summarised on the run page.
+
 on:
   push:
     branches: [main]
   pull_request:
 
 jobs:
-  build-and-test:
+  verify:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Configure
-        run: cmake --preset default
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
 
-      - name: Build
-        run: cmake --build --preset default -j
+      - name: Install tools
+        run: |
+          python -m pip install --quiet -r requirements-dev.txt
+          sudo apt-get install -y cppcheck
 
-      - name: Test (unit, model validation, analyses)
+      - name: Build (default preset)
+        run: cmake --preset default && cmake --build --preset default -j
+
+      - name: Unit, model-validation and analysis tests (ctest)
         run: ctest --preset default --output-junit junit.xml
 
       - name: Closed-loop tests (pytest)
+        run: python -m pytest tests/closed_loop --junitxml=build/pytest.xml
+
+      - name: Structural coverage of src/fsw (requirement-based TC_ tests only)
         run: |
-          python3 -m pip install --quiet pytest
-          python3 -m pytest tests/closed_loop --junitxml=build/pytest.xml
+          cmake --preset coverage && cmake --build --preset coverage -j
+          ctest --preset coverage
+          mkdir -p build/coverage
+          gcovr -r . --filter src/fsw --object-directory build/coverage-build --decisions \
+            --exclude-unreachable-branches --exclude-throw-branches \
+            --html-details build/coverage/index.html --json-summary build/coverage/summary.json \
+            --txt build/coverage/summary.txt
+          cat build/coverage/summary.txt
 
       - name: Static analysis (cppcheck, src/fsw)
         run: |
-          sudo apt-get install -y cppcheck
           cppcheck --enable=all --error-exitcode=1 --std=c++17 --language=c++ \
             --suppress=missingIncludeSystem --suppress=unusedFunction --suppress=checkersReport \
             --quiet src/fsw
 
-      - name: Upload test results
+      - name: Trace matrix (fails on any gap)
+        run: python tools/trace_matrix.py
+
+      - name: Trace tool self-tests (planted gaps must be detected)
+        run: python -m pytest tests/tools -q
+
+      - name: Publish summary
         if: always()
-        uses: actions/upload-artifact@v4
+        run: |
+          {
+            echo "## Verification evidence"
+            echo
+            if [ -f build/trace/trace_matrix.md ]; then sed -n '5p' build/trace/trace_matrix.md; fi
+            echo
+            echo '### Coverage (src/fsw, TC_ tests)'
+            echo '```'
+            cat build/coverage/summary.txt 2>/dev/null || echo "not produced"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v7
         with:
-          name: test-results
+          name: verification-evidence
           path: |
             build/default/junit.xml
             build/pytest.xml
             build/closed_loop/
+            build/coverage/
+            build/trace/
