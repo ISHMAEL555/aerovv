@@ -11,6 +11,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 enable_testing()
 
+add_subdirectory(src/fsw)
 add_subdirectory(src/sim)
 add_subdirectory(tests/unit)
 add_subdirectory(tests/sim)
+add_subdirectory(tests/analysis)
