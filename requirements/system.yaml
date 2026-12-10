@@ -7,47 +7,50 @@
 # `validation` answers "is this the right requirement?" (ARP4754B requirement
 # validation). `verification` answers "does the system meet it?".
 #
-# Performance values are TBD-<name>; they are justified in Phase 2 alongside
-# TBD-frame-rate. The only number given is δe_trim, derived in CONOPS §5.
+# Every number is either resolved in docs/tbd_register.md (with its source or
+# derivation) or is still TBD-<name> with its method and owning phase listed there.
+# Changes after review go through docs/change_log.md (CR-nnn).
 
 - id: SYS-001
   statement: >
     In Normal mode, the PCF shall control pitch attitude such that, following a
-    reference step of up to TBD-ref-step-max, the pitch-attitude error remains within
-    TBD-attitude-hold-tolerance after TBD-settling-time.
+    reference step of up to 0.08727 rad (5°), the pitch-attitude error is within
+    ±0.008727 rad (±0.5°) within 5 s and remains within it.
   rationale: >
     Core function FN-01. Without a defined tracking performance, "loss of pitch
-    control" (HAZ-01) cannot be judged.
+    control" (HAZ-01) cannot be judged. Values from MIL-DTL-9490E §3.1.2.1
+    (docs/tbd_register.md).
   parents: []
   hazards: [HAZ-01]
   derived: false
   verification: test
   acceptance: >
-    Closed-loop step responses in Normal mode settle within TBD-attitude-hold-tolerance
-    by TBD-settling-time for steps up to TBD-ref-step-max.
-  validation: traceability — CONOPS §1.2, FHA FN-01/HAZ-01
+    Closed-loop reference steps of ±0.08727 rad in Normal mode: |θ_ref − θ| ≤ 0.008727 rad
+    from t = 5 s after the step to the end of the run.
+  validation: traceability — CONOPS §1.2, FHA FN-01/HAZ-01; MIL-DTL-9490E §3.1.2.1
   allocation: fsw
-  status: reviewed
-
+  status: draft
 - id: SYS-002
   statement: >
-    The PCF shall enter Degraded mode within TBD-q-fault-latency when pitch-rate data
-    is flagged invalid, is non-finite, is outside TBD-q-valid-range, or has not been
-    refreshed for TBD-q-stale-time.
+    The PCF shall enter Degraded mode in the frame in which the pitch-rate sample has
+    been rejected for 2 consecutive frames, where a sample is rejected if its validity
+    flag is false, its value is non-finite, its magnitude is not less than 4.3633 rad/s,
+    or its sequence counter has not changed since the previous frame.
   rationale: >
     Rate damping acting on invalid pitch-rate data can drive pitch oscillation or
-    divergence without crew awareness (HAZ-02).
+    divergence without crew awareness (HAZ-02). Two frames rides through a single
+    glitch (docs/tbd_register.md §2.3).
   parents: []
   hazards: [HAZ-02]
   derived: false
   verification: test
   acceptance: >
-    For each listed condition (faults F1, F2, F3), Degraded mode is active no later
-    than TBD-q-fault-latency after the condition starts.
-  validation: analysis — FHA HAZ-02; FMEA FM-01, FM-02, FM-03
+    For each rejection condition (faults F1, F2, F3), Degraded mode is active no later
+    than 0.01 s after the first rejected frame, and a single rejected frame does not
+    change the mode.
+  validation: analysis — FHA HAZ-02; FMEA FM-01, FM-02, FM-03; TBD register §2.3
   allocation: fsw
-  status: reviewed
-
+  status: draft
 - id: SYS-003
   statement: >
     In Degraded mode, the PCF shall control pitch attitude without using pitch-rate
@@ -85,9 +88,10 @@
 
 - id: SYS-005
   statement: >
-    The PCF shall enter Safe mode within TBD-theta-fault-latency when pitch-attitude
-    data is flagged invalid, is non-finite, is outside TBD-theta-valid-range, or has
-    not been refreshed for TBD-theta-stale-time.
+    The PCF shall enter Safe mode in the frame in which the pitch-attitude sample has
+    been rejected for 2 consecutive frames, where a sample is rejected if its validity
+    flag is false, its value is non-finite, its value is outside −π/2 to π/2 rad, or
+    its sequence counter has not changed since the previous frame.
   rationale: >
     Without valid pitch attitude the attitude loop cannot be closed; continuing would
     drive the aircraft to a wrong attitude (HAZ-03).
@@ -96,12 +100,12 @@
   derived: false
   verification: test
   acceptance: >
-    For each listed condition (fault F4), Safe mode is active no later than
-    TBD-theta-fault-latency after the condition starts.
-  validation: analysis — FHA HAZ-03; FMEA FM-05
+    For each rejection condition (fault F4), Safe mode is active no later than 0.01 s
+    after the first rejected frame, and a single rejected frame does not change the
+    mode.
+  validation: analysis — FHA HAZ-03; FMEA FM-05; TBD register §2.3
   allocation: fsw
-  status: reviewed
-
+  status: draft
 - id: SYS-006
   statement: >
     The PCF shall enter Safe mode when the elevator position differs from the elevator
@@ -162,22 +166,21 @@
 
 - id: SYS-009
   statement: >
-    In every mode, the PCF shall limit the elevator command to within
-    TBD-elevator-limit.
+    In every mode, the PCF shall limit the elevator command to within ±0.7854 rad (±45°).
   rationale: >
-    Commands beyond the physical or safe elevator range cause large pitch excursions
-    or stall (HAZ-05), and a corrupt input must not produce an unbounded command.
+    Commands beyond the elevator range cause large pitch excursions or stall
+    (HAZ-05), and a corrupt input must not produce an unbounded command. Limit from
+    the source autopilot for this airframe (docs/tbd_register.md).
   parents: []
   hazards: [HAZ-05]
   derived: false
   verification: test
   acceptance: >
-    With a large reference step (fault F6) and with corrupt inputs, δe_cmd never
-    exceeds TBD-elevator-limit.
+    With a large reference step (fault F6) and with corrupt inputs, |δe_cmd| never
+    exceeds 0.7854 rad.
   validation: analysis — FHA HAZ-05; FMEA FM-03
   allocation: fsw
-  status: reviewed
-
+  status: draft
 - id: SYS-010
   statement: >
     The PCF shall not change mode when the elevator command is saturated and all
@@ -231,9 +234,8 @@
 
 - id: SYS-013
   statement: >
-    When pitch-attitude data is invalid, the PCF shall output the displayed pitch
-    attitude as removed and set the pitch failure flag within
-    TBD-display-fault-latency.
+    When the pitch-attitude sample is rejected, the PCF shall, in the same frame,
+    output the displayed pitch attitude as removed and set the pitch failure flag.
   rationale: >
     Displaying invalid attitude as if it were valid is misleading information
     (HAZ-06), which is worse than an annunciated loss (HAZ-07).
@@ -242,12 +244,11 @@
   derived: false
   verification: test
   acceptance: >
-    In fault scenario F4, no pitch value is output after TBD-display-fault-latency
-    and the failure flag is set.
+    In fault scenario F4, from the first rejected frame onward no pitch value is
+    output and the failure flag is set.
   validation: analysis — FHA HAZ-06, HAZ-07; FMEA FM-05
   allocation: fsw/display_out
-  status: reviewed
-
+  status: draft
 - id: SYS-014
   statement: >
     When pitch-attitude data is valid, the PCF shall output the measured pitch

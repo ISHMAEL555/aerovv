@@ -4,7 +4,7 @@
 |---|---|
 | Document | FMEA (short) |
 | Phase | 1 |
-| Status | Reviewed — approved by Ishmael, 2026-12-10 |
+| Status | Rev. 1 — FM-02 split for the freshness decision (CR-001); self-reviewed by Claude, Ishmael review pending |
 | Scope | Equipment at the PCF boundary ([CONOPS](../conops.md) §2): pitch-rate gyro, attitude sensor, elevator actuator, elevator position feedback, GCS link |
 
 The [FHA](FHA.md) works **top-down**, from functions to failure conditions. This FMEA
@@ -30,7 +30,8 @@ scenarios in CLAUDE.md.
 | ID | Equipment | Failure mode | Local effect | Effect if undetected | HAZ | PCF detection | Mitigation (mode) | Fault scenario |
 |---|---|---|---|---|---|---|---|---|
 | FM-01 | Pitch-rate gyro | Dropout: validity flag false | No usable pitch rate | Rate damping acts on missing data | HAZ-02 | Validity flag check | Degraded | F1 |
-| FM-02 | Pitch-rate gyro | Output frozen (stale samples) | Rate stuck at last value | Rate damping acts on a constant; oscillation possible | HAZ-02 | Freshness check (`TBD-freshness-mechanism`) | Degraded | F2 |
+| FM-02a | Pitch-rate gyro | No new samples (sequence counter frozen) | Rate stuck at last value | Rate damping acts on a constant; oscillation possible | HAZ-02 | Sequence-counter freshness check | Degraded | F2 |
+| FM-02b | Pitch-rate gyro | Value stuck while the sequence counter keeps incrementing | Rate stuck but looks fresh | As FM-02a | HAZ-02 | **Not detectable** with the counter mechanism (decision D2) | None. Residual risk R-03 (§2) | — |
 | FM-03 | Pitch-rate gyro | Out-of-range, NaN or ±inf output | Rate unusable or corrupt | Corrupt value in the control law; possible elevator hardover | HAZ-02, HAZ-05 | Range and finiteness check, with persistence | Degraded | F3 |
 | FM-04 | Pitch-rate gyro | In-range bias or scale error | Rate slightly wrong but plausible | Damping changed; small attitude offset in Normal mode | HAZ-02 | **Not detectable** with a single gyro (ASM-10) | None. Residual risk R-02 (§2) | — |
 | FM-05 | Attitude sensor | Validity false, out-of-range, NaN/inf, or stale | No usable pitch attitude | Attitude loop acts on bad data; misleading display | HAZ-03, HAZ-06 | Validity, range, finiteness and freshness checks | Safe; pitch removed from display, failure flag shown | F4 |
@@ -53,6 +54,7 @@ Safe mode.
 | ID | Failure | Why it cannot be detected | Consequence | Possible future mitigation |
 |---|---|---|---|---|
 | R-01 | Slow attitude-sensor drift (FM-06, fault F7) | Every sample is valid, in range and fresh. With one sensor there is nothing to compare against | HAZ-03 and HAZ-06 remain possible without annunciation | A second, dissimilar attitude source and a cross-comparison monitor; or comparing integrated pitch rate against attitude (catches drift only while the gyro is healthy) |
+| R-03 | Gyro value stuck with a live sequence counter (FM-02b) | Freshness is judged by the counter, not the value (decision D2). A frozen-value check would need sensor-noise data and risks false alarms in calm air | As FM-02a, unannunciated | A frozen-value check once noise data is available; or an attitude-rate consistency check (as R-02) |
 | R-02 | Gyro bias or scale error (FM-04) | Plausible, in-range data | Changed damping, small attitude offset | Redundant gyro; or an attitude-rate consistency check |
 
 These residual risks are **accepted and recorded**, not hidden. F7 is still simulated in
@@ -65,7 +67,7 @@ Phase 6 to show the effect, and the result is documented as "not detectable".
 | Fault scenario | FMEA row(s) | Expected PCF response |
 |---|---|---|
 | F1 | FM-01 | Degraded |
-| F2 | FM-02 | Degraded |
+| F2 | FM-02a | Degraded |
 | F3 | FM-03 | Degraded |
 | F4 | FM-05 | Safe; display removes pitch and shows the flag |
 | F5 | FM-07 (FM-08 shares the monitor) | Safe |
@@ -82,3 +84,4 @@ system requirement in `requirements/system.yaml`.
 | Date | Reviewer | Result | Notes |
 |---|---|---|---|
 | 2026-12-10 | Ishmael | Approved | Phase 1 |
+| 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 1: FM-02a/b, R-03 (CR-001) |

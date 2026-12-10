@@ -4,7 +4,7 @@
 |---|---|
 | Document | CONOPS |
 | Phase | 0 |
-| Status | Rev. 1 — reviewed, approved by Ishmael, 2026-12-10 |
+| Status | Rev. 2 — freshness mechanism defined (CR-001); rev. 2 self-reviewed by Claude, Ishmael review pending |
 
 This document fixes **what the system is, where it stops, what we assume about the
 world around it, and the flight condition every later analysis is linearised about**.
@@ -99,9 +99,9 @@ reference source, the autothrottle, the lateral autopilot and the PFD itself.
 | IF-07 | Displayed pitch attitude, or "removed" | Out | rad / flag | PFD |
 | IF-08 | Pitch failure flag and fault annunciation | Out | bool / enum | PFD |
 
-The freshness indication (IF-02, IF-03) is `TBD-freshness-mechanism`. It will be either
-a sample sequence counter or a frozen-value check, decided in Phase 2 when the staleness
-requirement (fault F2) is written.
+The freshness indication (IF-02, IF-03) is a **32-bit sample sequence counter**. The
+sensor increments it with every new sample. A sample whose counter has not changed since
+the previous frame is stale (Phase 2 decision D2, CR-001, [TBD register](tbd_register.md)).
 
 ---
 
@@ -350,6 +350,9 @@ integration method and step size, not picked to make the test pass.
 
 ## 7. Open TBDs from this document
 
+> Superseded from rev. 2: the live status of every TBD is in
+> [docs/tbd_register.md](tbd_register.md). The table below is kept as the rev. 1 record.
+
 | TBD | Needed by | How it will be justified |
 |---|---|---|
 | TBD-freshness-mechanism | Phase 2 (staleness HLR) | Choose sequence counter or frozen-value detection; record the rationale |
@@ -385,4 +388,5 @@ integration method and step size, not picked to make the test pass.
 | Date | Reviewer | Result | Notes |
 |---|---|---|---|
 | 2026-12-10 | Ishmael | Approved | Phase 0 exit criterion met |
+| 2026-12-10 | Claude (self-review) | Ishmael review pending | Rev. 2: freshness = sequence counter (CR-001); §7 points to TBD register |
 | 2026-12-10 | Ishmael | Approved | Rev. 1: ASM-13 (operational limitation supporting the FHA severity classification, Phase 1 decision D2) |
