@@ -71,8 +71,9 @@ what MC/DC analysis assumes.
 
 ## 4. Tool measurement (whole of `src/fsw`)
 
-GCC 15 `-fcondition-coverage` (masking MC/DC), running the 46 requirement-based tests
-only (TC_001..046):
+GCC 15 `-fcondition-coverage` (masking MC/DC), first run with the 46 requirement-based
+tests TC_001..046. Re-measured 2026-12-14 on commit `a2409a5` with all 53 `TC_` tests
+(after CR-003..CR-006); every file gave the same result:
 
 | File | Condition outcomes covered |
 |---|---|
@@ -87,7 +88,7 @@ How to reproduce (needs GCC ≥ 14):
 
 ```bash
 cmake -S . -B build/mcdc -DCMAKE_CXX_FLAGS="-fcondition-coverage --coverage -O0" -DCMAKE_EXE_LINKER_FLAGS="--coverage"
-cmake --build build/mcdc --target unit_tests && ./build/mcdc/tests/unit/unit_tests
+cmake --build build/mcdc --target unit_tests && ./build/mcdc/tests/unit/unit_tests --gtest_filter='*.TC_*'
 cd build/mcdc/src/fsw/CMakeFiles/aerovv_fsw.dir && gcov --conditions -n -o . *.gcda
 ```
 

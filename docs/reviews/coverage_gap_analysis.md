@@ -2,7 +2,7 @@
 
 | Item | Value |
 |---|---|
-| Phase | 7 (updated after CR-003; see §5) |
+| Phase | 7 (updated after CR-003, §5, and after CR-004..CR-006, §6) |
 | Tests credited | Requirement-based tests only: unit and integration `TC_nnn` (ctest coverage preset filter `TC_`) |
 | Tool | gcovr 8.9 on GCC `--coverage` (not qualified, [PSAC](../plans/PSAC.md) gap 2) |
 | Status | Self-reviewed by Claude; Ishmael review pending |
@@ -63,6 +63,24 @@ It was re-measured from clean counters, using `TC_` tests only (48 tests):
 | Decisions | 30/30 (100 %) |
 | Branches | 74/74 (100 %) |
 | Functions | 22/22 (100 %) |
+| Condition outcomes (masking MC/DC, GCC 15) | 74/74 (100 %) |
+
+**Gaps: none.**
+
+## 6. Re-measurement after CR-004..CR-006
+
+CR-004 renamed Safe mode to Fallback, CR-005 added the counter progression check
+(LLR-004) and CR-006 the elevator command rate limit (LLR-025); all three changed
+`src/fsw`. Re-measured 2026-12-14 on commit `a2409a5`, from a fresh clone with
+`./tools/reproduce.sh` (clean counters, `TC_` tests only: 53 tests). The condition
+outcomes were measured separately with the [MC/DC example](mcdc_example.md) §4 command.
+
+| Metric | Covered |
+|---|---|
+| Statements | 123/123 (100 %) |
+| Decisions | 30/30 (100 %) |
+| Branches | 74/74 (100 %) |
+| Functions | 23/23 (100 %) |
 | Condition outcomes (masking MC/DC, GCC 15) | 74/74 (100 %) |
 
 **Gaps: none.**
