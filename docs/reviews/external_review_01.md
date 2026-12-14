@@ -37,7 +37,7 @@ Disposition: **A** = Accept, **PA** = Partially accept, **R** = Reject.
 | ER1-21 | CR-21 | Simultaneous faults and mode priority | A | Priority is unit-tested (TC_024) but not closed-loop | CR-007 (d) |
 | ER1-22 | CR-22 | Fallback entry from high pitch rate and off-trim | A | TP-005 enters from a 5° climb attitude; high pitch rate is not tested | CR-007 (d) |
 | ER1-23 | CR-23 | Monte Carlo uncertainty analysis | R | Out of scope for this project; the targeted sweeps of ER1-07 cover the main uncertainties | — |
-| ER1-24 | CR-24 | Reproducible artifacts supporting coverage claims | PA | Each CI run uploads the evidence, but it expires after the default 90 days and there is no release. Tag a release with the evidence attached | Release `v1.0.0` with the CI evidence attached (§4) |
+| ER1-24 | CR-24 | Reproducible artifacts supporting coverage claims | PA | Each CI run uploads the evidence, but it expires after the default 90 days and there is no release. Tag a release with the evidence attached | Release `v1.0.2` with the CI evidence attached (§4) |
 | ER1-25 | CR-25 | Distinguish demonstration coverage from DO-178C compliance | R | Already addressed: README and report disclaimer, PSAC "does not claim compliance", MC/DC documented as "a local demonstration and not a CI gate" | — |
 
 ## 2. Implementation order
@@ -313,7 +313,7 @@ clean `./tools/reproduce.sh` (results recorded in the CR or in §3). Closed 2026
 | 13 | CR-008 `e7a762e` | change_log CR-008 |
 | 18 | Trace check C9 `1a3d40b` | §3 ER1-18 |
 | 19, 21, 22 | CR-007 `e6b9393` | change_log CR-007 |
-| 24 | GitHub release `v1.0.0`: the tagged commit's CI evidence (`verification-evidence` artifact) attached as a release asset, so it does not expire with the 90-day artifact retention | Release page |
+| 24 | GitHub release `v1.0.2`: the tagged commit's CI evidence (`verification-evidence` artifact) attached as a release asset, so it does not expire with the 90-day artifact retention. First closed by `v1.0.0`; v1.0.0 and v1.0.1 were deleted on 2026-12-14 after `CLAUDE.md` left the repository, and v1.0.2 replaces them | Release page |
 | 12, 23, 25 | Rejected; no work | §1 rationale |
 
 Closure means merged and re-verified. It does not mean reviewed: the changes were
