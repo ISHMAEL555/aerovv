@@ -116,7 +116,7 @@ system requirements and CONOPS rev. 1 (ASM-13) on 2026-12-10.
 RESULT: PASS  (also checked: unique IDs, all fields present, exactly one "shall" each)
 ```
 
-CI is green on `97147c4` (run 48459519916).
+CI is green on `10f02ba` (run 48459519916).
 
 ### Key decisions and why
 
@@ -685,7 +685,7 @@ About 0.1 h of build session (03:33–03:38 UTC).
 
 **Date:** 2026-12-10
 **Exit criterion:** One push regenerates the matrix and all evidence.
-**Status:** Met. CI run 48466592034 (commit `6fe756e`) is green end to end:
+**Status:** Met. CI run 48466592034 (commit `f9dd384`) is green end to end:
 - build;
 - ctest (TC, MV, AN);
 - pytest (closed loop);

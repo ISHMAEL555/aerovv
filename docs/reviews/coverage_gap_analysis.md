@@ -71,7 +71,7 @@ It was re-measured from clean counters, using `TC_` tests only (48 tests):
 
 CR-004 renamed Safe mode to Fallback, CR-005 added the counter progression check
 (LLR-004) and CR-006 the elevator command rate limit (LLR-025); all three changed
-`src/fsw`. Re-measured 2026-12-14 on commit `a2409a5`, from a fresh clone with
+`src/fsw`. Re-measured 2026-12-14 on commit `5c542ee`, from a fresh clone with
 `./tools/reproduce.sh` (clean counters, `TC_` tests only: 53 tests). The condition
 outcomes were measured separately with the [MC/DC example](mcdc_example.md) §4 command.
 

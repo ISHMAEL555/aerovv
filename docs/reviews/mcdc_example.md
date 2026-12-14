@@ -72,7 +72,7 @@ what MC/DC analysis assumes.
 ## 4. Tool measurement (whole of `src/fsw`)
 
 GCC 15 `-fcondition-coverage` (masking MC/DC), first run with the 46 requirement-based
-tests TC_001..046. Re-measured 2026-12-14 on commit `a2409a5` with all 53 `TC_` tests
+tests TC_001..046. Re-measured 2026-12-14 on commit `5c542ee` with all 53 `TC_` tests
 (after CR-003..CR-006); every file gave the same result:
 
 | File | Condition outcomes covered |
