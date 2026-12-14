@@ -2,7 +2,7 @@
 
 | Item | Value |
 |---|---|
-| Source | [external_review_01_source.md](external_review_01_source.md), verbatim as received (commit `c340d18`) |
+| Source | [external_review_01_source.md](external_review_01_source.md), verbatim as received (commit `05d2f79`) |
 | Findings | 25. Tracked as ER1-01..ER1-25 so they do not collide with change requests (CR-nnn); the reviewer's own number is kept in its own column |
 | Assessment | Each finding checked against the repo by Claude, with file/line evidence and a recommended disposition (2026-12-10) |
 | Dispositions | Decided by Ishmael, 2026-12-10: all as recommended |
@@ -299,20 +299,20 @@ clean `./tools/reproduce.sh` (results recorded in the CR or in §3). Closed 2026
 
 | ER1 | Closed by | Re-verification record |
 |---|---|---|
-| 01, 05, 14 | CR-004 `00fc15f` | change_log CR-004 |
-| 16 | CR-004 `00fc15f`, CR-005 `f83a96c` | change_log CR-004, CR-005 |
-| 02 | FHA rev. 2 §4a `89bd670` | §3 ER1-02 |
-| 03, 15, 17 | CR-005 `f83a96c` | change_log CR-005 (with CR-006) |
-| 04 | CR-007 `be76dc5` (false alarms), CR-008 `ee8fbc3` (detection) | change_log CR-007, CR-008 |
-| 06 | CONOPS rev. 7 §6a `8cae9e7` | §3 ER1-06 (documentation only) |
-| 07 | `faaefee` | §3 ER1-07, [sweep_study.md](sweep_study.md) |
-| 08 | CR-006 `7427961`, fixing PR-001 (GitHub issue #1, closed) | change_log CR-006 |
-| 09, 20 | TP-016, TP-017 `e18dbe9` | §3 ER1-20 and ER1-09 |
-| 10 | `c6c0811` | §3 ER1-10 |
-| 11 | `07febe4` | §3 ER1-11, [consistency_study.md](consistency_study.md) |
-| 13 | CR-008 `ee8fbc3` | change_log CR-008 |
-| 18 | Trace check C9 `801b73d` | §3 ER1-18 |
-| 19, 21, 22 | CR-007 `be76dc5` | change_log CR-007 |
+| 01, 05, 14 | CR-004 `73bb800` | change_log CR-004 |
+| 16 | CR-004 `73bb800`, CR-005 `dd1b2f1` | change_log CR-004, CR-005 |
+| 02 | FHA rev. 2 §4a `512d49d` | §3 ER1-02 |
+| 03, 15, 17 | CR-005 `dd1b2f1` | change_log CR-005 (with CR-006) |
+| 04 | CR-007 `e6b9393` (false alarms), CR-008 `e7a762e` (detection) | change_log CR-007, CR-008 |
+| 06 | CONOPS rev. 7 §6a `3ee2a06` | §3 ER1-06 (documentation only) |
+| 07 | `23e49f2` | §3 ER1-07, [sweep_study.md](sweep_study.md) |
+| 08 | CR-006 `bc8191d`, fixing PR-001 (GitHub issue #1, closed) | change_log CR-006 |
+| 09, 20 | TP-016, TP-017 `7f24f28` | §3 ER1-20 and ER1-09 |
+| 10 | `e5d8f60` | §3 ER1-10 |
+| 11 | `c76e1cf` | §3 ER1-11, [consistency_study.md](consistency_study.md) |
+| 13 | CR-008 `e7a762e` | change_log CR-008 |
+| 18 | Trace check C9 `1a3d40b` | §3 ER1-18 |
+| 19, 21, 22 | CR-007 `e6b9393` | change_log CR-007 |
 | 24 | GitHub release `v1.0.0`: the tagged commit's CI evidence (`verification-evidence` artifact) attached as a release asset, so it does not expire with the 90-day artifact retention | Release page |
 | 12, 23, 25 | Rejected; no work | §1 rationale |
 
