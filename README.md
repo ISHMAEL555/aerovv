@@ -58,7 +58,7 @@ Outputs:
 |---|---|
 | `docs/conops.md` | Operating concept, boundary, assumptions, trim, short-period derivation |
 | `docs/safety/` | FHA (with DAL) and FMEA |
-| `docs/plans/` | PSAC and SVP (one page each) |
+| `docs/plans/` | PSAC and SVP (one page each); project standards and life cycle ([standards.md](docs/plans/standards.md)) |
 | `requirements/` | `system.yaml`, `hlr.yaml`, `llr.yaml` |
 | `docs/tbd_register.md`, `docs/control_design.md` | Where every number comes from |
 | `src/fsw/` | Flight software: validation, monitor, mode manager, controller, display output |

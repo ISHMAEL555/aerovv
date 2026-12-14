@@ -25,7 +25,7 @@ assurance process at the assigned DAL ([FHA](FHA.md) §4) is what addresses them
 
 "Effect if undetected" is what happens if the PCF does nothing. "PCF detection" is the
 monitoring the system requirements will demand. Fault IDs F1–F7 are the closed-loop
-scenarios in CLAUDE.md.
+scenarios in [standards.md](../plans/standards.md).
 
 | ID | Equipment | Failure mode | Local effect | Effect if undetected | HAZ | PCF detection | Mitigation (mode) | Fault scenario |
 |---|---|---|---|---|---|---|---|---|

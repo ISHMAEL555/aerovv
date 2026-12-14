@@ -1,4 +1,4 @@
-# Simulation models: test equipment (CLAUDE.md rule 5). Clean warnings, no -Werror.
+# Simulation models: test equipment (docs/plans/standards.md rule 5). Clean warnings, no -Werror.
 add_library(aerovv_sim_models STATIC
   plant.cpp
   actuator.cpp

@@ -1,4 +1,4 @@
-# Flight software (CLAUDE.md coding standard): strict warnings as errors.
+# Flight software (docs/plans/standards.md coding standard): strict warnings as errors.
 add_library(aerovv_fsw STATIC
   validation.cpp
   monitor.cpp

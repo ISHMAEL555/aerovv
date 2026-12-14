@@ -1,4 +1,4 @@
-// Fault injector (test equipment). Implements the CLAUDE.md fault scenarios by
+// Fault injector (test equipment). Implements the docs/plans/standards.md fault scenarios by
 // corrupting sensor readings or freezing the actuator from a start time onward.
 //
 //   F1 QDropout      pitch-rate validity flag false (value reported as 0)
